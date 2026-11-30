@@ -226,30 +226,34 @@ static void find_related(void) {
     }
 }
 
-static void wrap_organic_examples(const Topic *item) {
+static OrganicTopic reading_organic_topic(void) {
+    if (!reading_is_topic() || strcmp(course()->code, "8462")) return OrganicNoTopic;
+    const Topic *item = topic();
+    for (OrganicTopic i = OrganicAlkanes; i < OrganicTopicCount; i++)
+        if (!strcmp(item->title, organic_topic_titles[i])) return i;
+    return OrganicNoTopic;
+}
+
+static void wrap_organic_examples(void) {
     if (strcmp(course()->code, "8462")) return;
-    size_t section_len = strcspn(item->course, "\n");
-    bool cracking = !strcmp(item->title, "Cracking and alkenes");
-    bool combustion = !strcmp(item->title, "Hydrocarbon trends and burning");
-    bool alkene_reactions = !strcmp(item->title, "Alkene reactions");
-    bool addition = !strcmp(item->title, "Addition polymers");
-    bool weak_acid = !strcmp(item->title, "Carboxylic acid ionisation (higher only)");
-    for (int f = 0; f < organic_family_count; f++) {
-        const OrganicFamily *family = &organic_families[f];
-        for (int m = family->first; m < family->first + family->count; m++) {
-            const OrganicMolecule *molecule = &organic_molecules[m];
-            bool matches = strlen(molecule->section) == section_len &&
-                           !strncmp(item->course, molecule->section, section_len);
-            if (weak_acid) matches = !strcmp(molecule->name, "Ethanoic acid");
-            if ((cracking || alkene_reactions || addition) && !strcmp(molecule->name, "Ethene"))
-                matches = true;
-            if (combustion && !strcmp(molecule->name, "Propane")) matches = true;
-            if (m == OrganicMethylpropane) continue; /* Shown beside butane in these notes. */
-            if (matches && read_length < WRAP_LIMIT)
-                wrapped[read_length++] = (WrappedLine){.length=m == OrganicButane ? OrganicIsomerComparison : m};
+    OrganicTopic target = reading_organic_topic();
+    for (int i = 0; target && read_length < WRAP_LIMIT; i++) {
+        int entry = organic_topic_entry(target, i);
+        if (entry < 0) break;
+        if (entry == OrganicMethylpropane) continue; /* Shown beside butane. */
+        int diagram = entry == OrganicButane ? OrganicIsomerComparison : entry;
+        if (entry >= OrganicReactionFirst) diagram = -2 - (entry - OrganicReactionFirst);
+        wrapped[read_length++] = (WrappedLine){.length=diagram};
+        if (entry >= OrganicReactionFirst && target >= OrganicAddition) {
+            const OrganicReaction *reaction = &organic_reactions[entry - OrganicReactionFirst];
+            for (int stage = 0; stage < reaction->stage_count && read_length < WRAP_LIMIT; stage++) {
+                int molecule = reaction->stages[stage].molecule;
+                if (organic_molecules[molecule].ends == 1)
+                    wrapped[read_length++] = (WrappedLine){.length=molecule};
+            }
         }
     }
-    if (!strcmp(item->title, "Crude oil and alkanes"))
+    if (target == OrganicAlkanes)
         wrap("Butane and methylpropane share C4H10. Butane has a straight chain and methylpropane has a branch.",
              TEXT_WIDTH, false, &read_length);
 }
@@ -275,12 +279,13 @@ static void wrap_topic_reading(void) {
                     } else wrap(equation->title, TEXT_WIDTH, false, &read_length);
                 }
             }
+            if (reading_organic_topic()) wrap("Displayed examples (OK)", TEXT_WIDTH, true, &read_length);
             const char *notes = read_content + length;
             while (*notes == '\n') notes++;
             wrap("\n", TEXT_WIDTH, false, &read_length);
             wrap(notes, TEXT_WIDTH, false, &read_length);
         } else wrap(read_content, TEXT_WIDTH, false, &read_length);
-        wrap_organic_examples(item);
+        wrap_organic_examples();
         if (item->example && !item->method) wrap(item->example, TEXT_WIDTH, false, &read_length);
     } else {
         if (related_count) {

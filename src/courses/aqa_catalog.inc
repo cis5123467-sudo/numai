@@ -943,17 +943,30 @@ static const Topic chem_organic[] = {
     S("4.7.2.1", "Alkene structures", "An alkene with one C=C and an open chain has general formula CnH2n. Recognise ethene, propene, butene and pentene. The C=C is the functional group."
       "\n\n- " "Ethene is C2H4 and contains one double bond. Alkenes are unsaturated, so they can take part in addition reactions at that bond."),
     S("4.7.2.2", "Alkene reactions", "The double bond allows addition: hydrogen makes an alkane, steam can form an alcohol, and a halogen gives a dihalo product. Alkene flames can be smoky when combustion is incomplete."
-      "\n\n- " "Adding bromine across ethene's double bond forms C2H4Br2. The loss of bromine water's orange colour gives a test for a C=C bond in this context."),
+      "\n\n- " "Adding bromine across ethene's double bond forms C2H4Br2. The loss of bromine water's orange colour gives a test for a C=C bond in this context."
+      "\n\n- Ethene + steam produces ethanol. One alkene carbon gains H and the other gains OH. Both become part of the same C-C single bond."),
     S("4.7.2.3", "Alcohols", "Alcohols contain the -OH group. Know methanol through butanol. They can burn, react with sodium, and be oxidised to carboxylic acids. Ethanol can be made by yeast fermentation of sugar."
-      "\n\n- " "Methanol through butanol share the alcohol group. Sodium can produce hydrogen and an alkoxide; oxidation of a suitable alcohol can form a carboxylic acid."),
+      "\n\n- " "Methanol through butanol share the alcohol group. Sodium can produce hydrogen and an alkoxide; oxidation of a suitable alcohol can form a carboxylic acid."
+      "\n\n- Propan-1-ol and propan-2-ol both have formula C3H8O. In the first, OH is at the end of the chain. In the second, it is on the middle carbon."
+      "\n\n- Compare the complete and incomplete combustion of butan-1-ol in Displayed Examples. Complete combustion gives CO2 and water. Limited oxygen can also give CO or carbon."
+      "\n\n- Compare ethanol production by hydration of ethene with fermentation of glucose. Fermentation produces ethanol and carbon dioxide."),
     S("4.7.2.4", "Carboxylic acids and esters", "Carboxylic acids contain -COOH. The first four run methanoic to butanoic. They react with carbonates, and with alcohols can form esters. Ethanol plus ethanoic acid can produce ethyl ethanoate."
-      "\n\n- " "Ethanoic acid plus a carbonate gives a salt, carbon dioxide and water. The ester from ethanol and ethanoic acid has the ethyl group from the alcohol."),
+      "\n\n- " "Ethanoic acid plus a carbonate gives a salt, carbon dioxide and water. The ester from ethanol and ethanoic acid has the ethyl group from the alcohol."
+      "\n\n- Carboxylic acid + alcohol makes ester + water. Identify the ester link -C(=O)-O-. Name the alkyl part from the alcohol first, then use the acid-derived name ending -oate."
+      "\n\n- Worked example. Ethanol + ethanoic acid gives ethyl ethanoate + water. The ethyl is joined to the single-bonded oxygen. The ethanoate part includes the carbonyl carbon."
+      "\n\n- Extra practice. Methanol + ethanoic acid gives methyl ethanoate. Ethanol + methanoic acid gives ethyl methanoate. The two esters share C3H6O2 but arrange their atoms differently."),
     H("4.7.2.4", "Carboxylic acid ionisation", "Carboxylic acids are weak: only a fraction of the dissolved molecules donate H+ to water. At equal concentration this gives a higher pH than a strong acid."
       "\n\n- " "Weak describes degree of ionisation, not safety or concentration. At equal molar concentration a weak monoprotic acid gives less H+ than a strong one."),
     S("4.7.3.1", "Addition polymers", "Alkene double bonds open so monomers link into long chains. Draw a repeat unit in brackets with bonds through the sides and subscript n. The process has no small-molecule by-product."
-      "\n\n- " "Ethene produces poly(ethene), with repeating -CH2-CH2-. Keep the side groups in their original positions when converting a substituted alkene to its repeat unit."),
+      "\n\n- " "Ethene produces poly(ethene), with repeating -CH2-CH2-. Keep the side groups in their original positions when converting a substituted alkene to its repeat unit."
+      "\n\n- In poly(propene), a methyl group stays attached to one of the two backbone carbons. To work backwards, find the two backbone carbons and restore the double bond. Use OK for worked diagrams."),
     H("4.7.3.2", "Condensation polymers", "Monomers with two functional groups can join and release a small molecule such as water. A diol and dicarboxylic acid can form a polyester with ester links."
-      "\n\n- " "An ester linkage is -COO-. Each new ester link in the diol/dicarboxylic-acid model forms alongside a molecule of water."),
+      "\n\n- " "An ester linkage is -COO-. Each new ester link in the diol/dicarboxylic-acid model forms alongside a molecule of water."
+      "\n\n- Separate Chemistry (higher only). A diol has two alcohol OH groups. A dicarboxylic acid has two COOH groups. Count the carbon in each COOH as part of the chain."
+      "\n\n- Terminal diols have a chain of n CH2 groups capped by OH groups and a formula of CnH(2n+2)O2. The diacids have n-2 CH2 groups between their COOH groups and a formula of CnH(2n-2)O4. In ethanedioic acid the two carbonyl carbons are joined directly."
+      "\n\n- Worked example. Join ethane-1,2-diol and ethanedioic acid. The acid OH and the alcohol H make H2O. The remaining atoms join through an ester bond. The spare end groups can keep reacting."
+      "\n\n- Bracket the smallest repeating sequence. Draw a bond through each side of the brackets and put n outside. Use the diagrams to match each fragment to its monomer. Then work backwards from the second polyester by restoring OH and COOH at the joins."
+      "\n\n- Unlike the polyester example, addition polymerisation of an alkene opens C=C and releases no water."),
     H("4.7.3.3", "Amino acids and peptides", "Amino acids have amine and carboxylic acid groups. They can form peptide links by condensation. A polypeptide has an ordered sequence of amino-acid residues."
       "\n\n- " "An amino acid can join another through an amide (peptide) link and loss of water. Changing the sequence changes the polypeptide made."),
     S("4.7.3.4", "DNA and natural polymers", "DNA comprises two polymer strands of four types of nucleotide in a double helix. Proteins are polymers of amino acids; starch and cellulose are examples of sugar-based polymers."

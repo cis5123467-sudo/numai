@@ -2,13 +2,13 @@
 
 Revision notes, equation sheets, worked examples, scientific solvers and a CAS calculator in a native **320 × 240 NumWorks external app**. This is the **original NumAI project**; [NumAI for Casio](https://github.com/cis5123467-sudo/numai-casio) is its related Graph Math+ port.
 
-Current release: **v0.1.4-r1**. Target: **NumWorks N0120 running Epsilon 24.8.0**.
+Current release: **v0.1.4-r2**. Target: **NumWorks N0120 running Epsilon 24.8.0**.
 
-[Download the latest release](https://github.com/cis5123467-sudo/numai/releases/latest) · [Download v0.1.4-r1](https://github.com/cis5123467-sudo/numai/releases/download/0.1.4-r1/numai-0.1.4-r1.nwa) · [Detailed release notes](https://github.com/cis5123467-sudo/numai/releases/tag/0.1.4-r1) · [Report an issue](https://github.com/cis5123467-sudo/numai/issues)
+[Download the latest release](https://github.com/cis5123467-sudo/numai/releases/latest) · [Download v0.1.4-r2](https://github.com/cis5123467-sudo/numai/releases/download/0.1.4-r2/numai-0.1.4-r2.nwa) · [Detailed release notes](https://github.com/cis5123467-sudo/numai/releases/tag/0.1.4-r2) · [Report an issue](https://github.com/cis5123467-sudo/numai/issues)
 
 ## Install
 
-1. Download **`numai-0.1.4-r1.nwa`** from GitHub Releases. Choose the `.nwa` asset rather than GitHub's automatic source-code archive.
+1. Download **`numai-0.1.4-r2.nwa`** from GitHub Releases. Choose the `.nwa` asset rather than GitHub's automatic source-code archive.
 2. Connect the calculator by USB and open the [NumWorks external-app installer](https://my.numworks.com/apps) using your existing supported installation setup and a WebUSB-capable browser, such as desktop Chrome or Edge.
 3. Select the calculator, add the `.nwa` file and complete the installation.
 4. Open **NumAI** from the calculator's application menu. It starts directly in **CALCULATION**; use **TOOLBOX** for courses or **VAR** for equations and CAS.
@@ -52,9 +52,13 @@ Press **VAR** on a **Key Ideas** page to open the linked equation fact sheets fo
 
 ### Displayed Formulae
 
-Press **VAR → Displayed Formulae**, directly below the Chemistry equation sheet, and choose a family. The library contains **18 compounds** across alkanes, alkenes, alcohols, carboxylic acids and esters. Each diagram shows the compound's molecular formula and every atom and bond. Compare butane with methylpropane to see how compounds with molecular formula C₄H₁₀ can differ in structure.
+Press **VAR → Displayed Formulae**, directly below the Chemistry equation sheet, then choose a family. The library has **39 compounds** with displayed structures, including the C₂–C₆ diols and dicarboxylic acids, and eight esters. Ethyl ethanoate is the main AQA example. The other named esters are marked **Extra practice**.
 
-Press **OK** or **TOOLBOX** on a formula to open its AQA Organic Chemistry notes. Relevant notes also show diagrams inline. Scroll down through the notes to see them.
+There are **18 worked equations** across esterification, alcohol and alkene reactions, and polymerisation. Open an equation for a balanced overview, then use **Left/Right** to see each fully displayed reactant, product or intermediate. This keeps long structures legible on the calculator screen.
+
+**Addition polymer repeat units** shows how ethene and propene form their polymers. **Polyester repeat units (higher only)** walks through the monomers, the first two ester links, the water produced and the bracketed repeat unit. The condensation examples are separate Chemistry content.
+
+Press **TOOLBOX** from a diagram or reaction step to open its exact AQA Organic Chemistry notes. In the notes, **OK** opens **Displayed examples** for that topic. From notes opened by a reference entry, **TOOLBOX** opens the Organic Chemistry topic list with that topic highlighted. Relevant diagrams and equations also appear inline as you scroll. **Back** restores the note's scroll position or the reaction step you came from.
 
 ### Physics Paper 1 revision in v0.1.3-r1
 
@@ -261,14 +265,14 @@ make build
 make check
 ```
 
-`make build` creates **`releases/numai-0.1.4-r1.nwa`** inside the repository. `make check` links a loader-oriented test ELF at **`build/0.1.4-r1/numai.elf`** using nwlink. It is a packaging/linking check, not an automated runtime test.
+`make build` creates **`releases/numai-0.1.4-r2.nwa`** inside the repository. `make check` links a loader-oriented test ELF at **`build/0.1.4-r2/numai.elf`** using nwlink. It is a packaging/linking check, not an automated runtime test.
 
 The Makefile pins **nwlink 1.0.0**, generates its EADK header through nwlink and targets **Cortex-M7**, Thumb instructions and hardware floating point. C99 sources compile with size optimisation and warnings treated as errors. Icon conversion is part of the build; no local research documents or test tools are needed to compile the app.
 
 Override the version for a separately named build:
 
 ```sh
-make check VERSION=0.1.4-r1-custom
+make check VERSION=0.1.4-r2-custom
 ```
 
 This changes the artifact name, build directory and compiled version string. It does not install the app. Transfer the `.nwa` separately through your authorised calculator installation setup. `make clean` removes local build directories.
@@ -292,9 +296,9 @@ Local `.nwa` files are kept in `releases/` and ignored by Git, along with object
 
 ## Validation and compatibility
 
-See the [v0.1.4-r1 release notes](https://github.com/cis5123467-sudo/numai/releases/tag/0.1.4-r1) for the current build’s emulator and package checks.
+See the [v0.1.4-r2 release notes](https://github.com/cis5123467-sudo/numai/releases/tag/0.1.4-r2) for the current build’s emulator and package checks.
 
-v0.1.3 passed ARM package inspection and targeted runtime checks using a **Cortex-M7/Unicorn harness with simulated EADK keyboard/display calls**. The harness is local development tooling and is not included in this source-only repository; the commands above are sufficient to build the app without it.
+The v0.1.4-r2 package was inspected and exercised using a **Cortex-M7/Unicorn harness with simulated EADK keyboard and display calls**. The checks cover displayed atoms, reaction steps, topic navigation and return positions. Physical N0120 testing is pending.
 
 Checks covered:
 

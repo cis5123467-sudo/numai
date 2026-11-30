@@ -143,8 +143,17 @@ static int parse_span(const char *start,const char *end,bool small,int depth) {
             int prefix = parse_math(start,prefix_end,small,depth+1);
             group = join(Adjacent,prefix,group);
         }
-        if (close+1<end) {
-            int suffix = parse_math(close+1,end,small,depth+1);
+        const char *after = close+1;
+        if (end-after >= 4 && after[0] == '_' && after[1] == '{') {
+            const char *sub_end = memchr(after+2, '}', (size_t)(end-after-2));
+            if (sub_end) {
+                int sub = leaf(after+2,(int)(sub_end-after-2),0,true);
+                group = join(Lowered,group,sub);
+                after = sub_end+1;
+            }
+        }
+        if (after<end) {
+            int suffix = parse_math(after,end,small,depth+1);
             group = join(Adjacent,group,suffix);
         }
         return group;
