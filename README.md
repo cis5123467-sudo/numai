@@ -6,6 +6,20 @@ Current release: **v0.1.4-r2**. Target: **NumWorks N0120 running Epsilon 24.8.0*
 
 [Download the latest release](https://github.com/cis5123467-sudo/numai/releases/latest) · [Download v0.1.4-r2](https://github.com/cis5123467-sudo/numai/releases/download/0.1.4-r2/numai-0.1.4-r2.nwa) · [Detailed release notes](https://github.com/cis5123467-sudo/numai/releases/tag/0.1.4-r2) · [Report an issue](https://github.com/cis5123467-sudo/numai/issues)
 
+## Screenshots
+
+Captured from NumAI **v0.1.4-r2** in the Cortex-M7 emulator at the calculator's native 320 × 240 resolution. [Browse all 13 demo screenshots](images/).
+
+| Calculation | Organic chemistry |
+| --- | --- |
+| ![Calculation history with a stacked fraction, a square root and decimal approximations](images/calculation.png) | ![Bracketed polyester repeat unit showing which atoms come from each monomer](images/polyester-repeat-unit.png) |
+
+| CAS working | Physics equation solver |
+| --- | --- |
+| ![Worked factorisation of x squared minus 5x plus 6](images/cas-factorisation.png) | ![Kinetic energy solver finding speed with the rearranged equation, substituted values and metres per second](images/physics-solver.png) |
+
+[Courses menu](images/courses.png) · [Equations and CAS](images/equations-and-cas.png) · [Additional results](images/additional-results.png) · [Maths worked example](images/maths-worked-example.png) · [Chemistry Key Ideas](images/chemistry-key-ideas.png) · [Displayed examples from notes](images/organic-displayed-examples.png) · [Ethyl ethanoate](images/ethyl-ethanoate.png) · [Physics symbols and units](images/physics-equation.png) · [Unit conversions](images/unit-conversions.png)
+
 ## Install
 
 1. Download **`numai-0.1.4-r2.nwa`** from GitHub Releases. Choose the `.nwa` asset rather than GitHub's automatic source-code archive.
