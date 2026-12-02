@@ -2,9 +2,9 @@
 
 Revision notes, equation sheets, worked examples, scientific solvers and a CAS calculator in a native **320 × 240 NumWorks external app**. This is the **original NumAI project**; [NumAI for Casio](https://github.com/cis5123467-sudo/numai-casio) is its related Graph Math+ port.
 
-Current release: **v0.1.4-r4**. Target: **NumWorks N0120 running Epsilon 24.8.0 or 26.4.0**.
+Current release: **v0.1.4-r5**. Target: **NumWorks N0120 running Epsilon 24.8.0 or 26.4.0**.
 
-[Download the latest release](https://github.com/cis5123467-sudo/numai/releases/latest) · [Download v0.1.4-r4](https://github.com/cis5123467-sudo/numai/releases/download/0.1.4-r4/numai-0.1.4-r4.nwa) · [Detailed release notes](https://github.com/cis5123467-sudo/numai/releases/tag/0.1.4-r4) · [Report an issue](https://github.com/cis5123467-sudo/numai/issues)
+[Download the latest release](https://github.com/cis5123467-sudo/numai/releases/latest) · [Download v0.1.4-r5](https://github.com/cis5123467-sudo/numai/releases/download/0.1.4-r5/numai-0.1.4-r5.nwa) · [Detailed release notes](https://github.com/cis5123467-sudo/numai/releases/tag/0.1.4-r5) · [Report an issue](https://github.com/cis5123467-sudo/numai/issues)
 
 ## Screenshots
 
@@ -22,7 +22,7 @@ Captured from NumAI **v0.1.4-r2** in the Cortex-M7 emulator at the calculator's 
 
 ## Install
 
-1. Download **`numai-0.1.4-r4.nwa`** from GitHub Releases. Choose the `.nwa` asset rather than GitHub's automatic source-code archive.
+1. Download **`numai-0.1.4-r5.nwa`** from GitHub Releases. Choose the `.nwa` asset rather than GitHub's automatic source-code archive.
 2. Connect the calculator by USB and open the [NumWorks external-app installer](https://my.numworks.com/apps) using your existing supported installation setup and a WebUSB-capable browser, such as desktop Chrome or Edge.
 3. Select the calculator, add the `.nwa` file and complete the installation.
 4. Open **NumAI** from the calculator's application menu. It starts directly in **CALCULATION**; use **TOOLBOX** for courses or **VAR** for equations and CAS.
@@ -42,6 +42,10 @@ Back up existing Python scripts, including NumAI session records, before replaci
 - **Trigonometric equation solver, triangle solver and Physics formula rearranger**, alongside factorisation, simplification, solving, differentiation, integration and completing the square.
 - **Exact fractions and roots where supported**, decimal approximations, additional answer formats, factorials, stored variables, Ans and automatic completion of missing final parentheses.
 - **Named calculation sessions**, autosave, reusable solver History, course favourites and separate Physics/Chemistry equation favourites.
+
+### NumAI OS themes
+
+When launched from **Calculation** in **NumAI OS v0.1.4 or later**, NumAI uses the active theme’s colours for headers, text, backgrounds, selections, plots and diagrams. Switch themes in the OS, then reopen Calculation to apply the new palette. In NumAI, open **Shift + EXE → Preferences → Follow NumAI OS theme** to switch between the inherited palette and NumAI’s gold palette. Stock Epsilon uses the gold palette.
 
 ### Pascal’s Triangle
 
@@ -284,14 +288,14 @@ make build
 make check
 ```
 
-`make build` creates **`releases/numai-0.1.4-r4.nwa`** inside the repository. `make check` links a loader-oriented test ELF at **`build/0.1.4-r4/numai.elf`** using nwlink. It is a packaging/linking check, not an automated runtime test.
+`make build` creates **`releases/numai-0.1.4-r5.nwa`** inside the repository. `make check` links a loader-oriented test ELF at **`build/0.1.4-r5/numai.elf`** using nwlink. It is a packaging/linking check, not an automated runtime test.
 
 The Makefile pins **nwlink 1.0.0**, generates its EADK header through nwlink and targets **Cortex-M7**, Thumb instructions and hardware floating point. C99 sources compile with size optimisation and warnings treated as errors. Icon conversion is part of the build; no local research documents or test tools are needed to compile the app.
 
 Override the version for a separately named build:
 
 ```sh
-make check VERSION=0.1.4-r4-custom
+make check VERSION=0.1.4-r5-custom
 ```
 
 This changes the artifact name, build directory and compiled version string. It does not install the app. Transfer the `.nwa` separately through your authorised calculator installation setup. `make clean` removes local build directories.
@@ -315,9 +319,9 @@ Local `.nwa` files are kept in `releases/` and ignored by Git, along with object
 
 ## Validation and compatibility
 
-See the [v0.1.4-r4 release notes](https://github.com/cis5123467-sudo/numai/releases/tag/0.1.4-r4) for the current build’s emulator and package checks.
+See the [v0.1.4-r5 release notes](https://github.com/cis5123467-sudo/numai/releases/tag/0.1.4-r5) for the current build’s emulator and package checks.
 
-The v0.1.4-r4 package was inspected and exercised using a **Cortex-M7/Unicorn harness with simulated EADK keyboard and display calls**. The new checks cover menu paging and selection recall, the 18-pixel header, Pascal’s Triangle, and session persistence using the N0120 Epsilon 24.8.0 and 26.4.0 memory layouts. Physical N0120 testing is pending.
+The v0.1.4-r5 package was inspected and exercised using a **Cortex-M7/Unicorn harness with simulated EADK keyboard and display calls**. The revision was checked for stock palette fallback, theme inheritance, and preference persistence in Cortex-M7 emulation. Physical N0120 testing is pending.
 
 Earlier release checks covered:
 

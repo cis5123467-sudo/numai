@@ -435,7 +435,7 @@ static void draw_calc_extras(void) {
     const CalculationValue *value = &calculations[calc_row].result;
     rectangle(38, ExtrasTop, 244, ExtrasBottom - ExtrasTop, ModalBar);
     rectangle(39, ExtrasTop + HEADER_HEIGHT, 242, ExtrasBottom - ExtrasTop - HEADER_HEIGHT - 1, White);
-    string_at(94, ExtrasTop + HEADER_TEXT_Y, "ADDITIONAL RESULTS", White, ModalBar);
+    string_at(94, ExtrasTop + HEADER_TEXT_Y, "ADDITIONAL RESULTS", ModalInk, ModalBar);
     MenuPage current = calc_extras_page();
     int y = ExtrasBody;
     if (value->kind != ExtraNone && current.first == 0) {

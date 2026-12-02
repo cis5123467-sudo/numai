@@ -15,14 +15,10 @@
 
 #include "assets/ascii_font.inc"
 
-const char eadk_app_name[] __attribute__((section(".rodata.eadk_app_name"))) = "NumAI";
+const char eadk_app_name[] __attribute__((section(".rodata.eadk_app_name"))) = "NumAI\0NAIVER1:" NUMAI_VERSION;
 const uint32_t eadk_api_level __attribute__((section(".rodata.eadk_api_level"))) = 0;
 
-enum {
-    White = 0xffff, Ink = 0x2104, Grey = 0x6b4d, Light = 0xef7d,
-    Line = 0xd6ba, Gold = 0xfda6, PaleGold = 0xffb8, Blue = 0x32b8,
-    HistoryTint = 0xf7bf, FocusTint = 0xd6bc, ModalBar = 0x630e, PlotRed = 0xe9a7
-};
+#include "ui/theme.inc"
 static const char higher_label[] = "(higher only)";
 static const char physics_sheet_title[] = "AQA GCSE Physics equation sheet";
 static const char chemistry_sheet_title[] = "AQA GCSE Chemistry equation sheet";
@@ -353,7 +349,7 @@ static void header(const char *title, const char *tag, bool filled) {
     const char *modifier = modifier_text();
     int modifier_width = (int)strlen(modifier) * CHAR_WIDTH;
     if (modifier_width) {
-        string_at(8, HEADER_TEXT_Y, modifier, filled ? White : Blue, paper);
+        string_at(8, HEADER_TEXT_Y, modifier, filled ? HeaderInk : Blue, paper);
         if (margin < modifier_width + 15) margin = modifier_width + 15;
     }
     int columns = (320 - 2*margin)/CHAR_WIDTH;
@@ -376,15 +372,15 @@ static void header(const char *title, const char *tag, bool filled) {
         len = columns;
     }
     for (int i = 0; i < len; i++) centered[i] = (char)toupper((unsigned char)centered[i]);
-    string_at((320-len*CHAR_WIDTH)/2,HEADER_TEXT_Y,centered,filled ? White : Blue,paper);
+    string_at((320-len*CHAR_WIDTH)/2,HEADER_TEXT_Y,centered,filled ? HeaderInk : Blue,paper);
     if (!filled) rectangle(0, HEADER_HEIGHT - 1, 320, 1, Gold);
 }
 
 static void home_header(void) {
     rectangle(0, 0, 320, HEADER_HEIGHT, Gold);
-    string_at(6, HEADER_TEXT_Y, degrees ? "deg" : "rad", White, Gold);
-    string_at(38, HEADER_TEXT_Y, modifier_text(), White, Gold);
-    string_at((320 - 11*CHAR_WIDTH)/2, HEADER_TEXT_Y, "CALCULATION", White, Gold);
+    string_at(6, HEADER_TEXT_Y, degrees ? "deg" : "rad", HeaderInk, Gold);
+    string_at(38, HEADER_TEXT_Y, modifier_text(), HeaderInk, Gold);
+    string_at((320 - 11*CHAR_WIDTH)/2, HEADER_TEXT_Y, "CALCULATION", HeaderInk, Gold);
 }
 
 static void footer(const char *label) {
@@ -640,6 +636,8 @@ static const char *selection_text(Page menu, int i) {
             if (i == 1) return decimal ? "Numeric answers               Decimal" : "Numeric answers              Fractions";
             if (i == 2) return show_steps ? "Worked steps                      On" : "Worked steps                     Off";
             if (i == 3) return "CAS help";
+            if (i == 5) return follow_os_theme ? "Follow NumAI OS theme           On" :
+                                                 "Follow NumAI OS theme          Off";
             static char label[43];
             snprintf(label,sizeof(label),"Decimal places                     %d",decimal_places);
             return label;
@@ -683,7 +681,7 @@ static int count_for(Page menu) {
         case UnitGroups: return unit_group_count;
         case UnitFrom: case UnitTo: return selected_unit_group()->count;
         case History: return history_count;
-        case Settings: return 5;
+        case Settings: return 6;
         default: return 0;
     }
 }
@@ -814,7 +812,7 @@ static void draw_list(const char *title, const char *tag, bool filled) {
         if (active) {
             rectangle(4, y, 311, 20, paper);
         } else if (page == Toolbox) {
-            static const eadk_color_t stripes[] = {Blue, 0x5ca9, 0x9275, 0xc369, 0x46b1, 0x6b96};
+            const eadk_color_t stripes[] = {Blue, 0x5ca9, 0x9275, 0xc369, 0x46b1, 0x6b96};
             rectangle(4, y + 1, 3, 18, stripes[i % (sizeof(stripes) / sizeof(*stripes))]);
         }
         draw_menu_label(i, 8, y + 3, active ? Blue : Grey, paper);
@@ -1862,6 +1860,7 @@ static void choose(void) {
             if (settings_selection.row == 2) show_steps = !show_steps;
             if (settings_selection.row < 3) session_autosave();
             if (settings_selection.row == 3) begin_read("CAS help", cas_help);
+            if (settings_selection.row == 5) toggle_os_theme(session_store);
             if (settings_selection.row == 4) {
                 decimal_selection = (Selection){decimal_places,0};
                 page = DecimalPlaces;
@@ -2426,6 +2425,7 @@ static bool repeats(int key) {
 
 int main(void) {
     load_sessions();
+    load_palette(session_store);
     eadk_keyboard_state_t previous = eadk_keyboard_scan();
     const uint64_t shift_bit = UINT64_C(1) << eadk_key_shift;
     const uint64_t alpha_bit = UINT64_C(1) << eadk_key_alpha;
