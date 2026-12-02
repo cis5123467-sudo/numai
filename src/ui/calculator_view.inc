@@ -1,7 +1,7 @@
 /* The editor remains text-backed. The history and complete draft expressions
  * are laid out as two-dimensional maths while preserving the stored input. */
 enum { CalcInputColumn, CalcExactColumn, CalcDecimalColumn, CalcDotsColumn };
-enum { CalcTop=21, CalcBottom=240 };
+enum { CalcTop=HEADER_HEIGHT, CalcBottom=240 };
 
 static void math_text(int x,int y,const char *text,uint16_t ink,uint16_t paper,bool small) {
     if (!small) { string_at(x,y,text,ink,paper); return; }
@@ -270,7 +270,7 @@ static void build_trig_extras(const CalculationValue *value) {
 
 static void prepare_calc_extras(void) {
     const CalculationValue *value=&calculations[calc_row].result;
-    extras_count=extras_first=extras_row=0;
+    extras_count=extras_row=0;
     if (value->kind>=ExtraSin) {
         build_trig_extras(value);
         return;
@@ -401,40 +401,53 @@ static void draw_extra_plot(const CalculationValue *v,int y) {
     }
 }
 
-static void draw_calc_extras(void) {
-    const CalculationValue *value=&calculations[calc_row].result;
-    const int y0=39,bottom=216;
-    rectangle(38,y0,244,bottom-y0,ModalBar);
-    rectangle(39,y0+21,242,bottom-y0-22,White);
-    string_at(94,y0+3,"ADDITIONAL RESULTS",White,ModalBar);
-    bool graph=value->kind!=ExtraNone;
-    if (extras_row<extras_first) extras_first=extras_row;
-    for (;;) {
-        int y=y0+22+(graph&&extras_first==0?87:0), last=extras_first-1;
-        for (int i=extras_first;i<extras_count;i++) {
-            const ExtraResult *row=&extra_results[i];
-            MathBox box=measure_math(row->text,225);
-            int h=box.above+box.below+18;
-            if (y+h>bottom-1) break;
-            y+=h;
-            last=i;
+enum { ExtrasTop = 39, ExtrasBottom = 216, ExtrasBody = ExtrasTop + HEADER_HEIGHT + 1,
+       ExtrasPlotHeight = 87 };
+
+static int extra_row_height(const ExtraResult *row, MathBox box) {
+    return !strcmp(row->label, "Mixed fraction") ? 52 : box.above + box.below + 18;
+}
+
+static MenuPage calc_extras_page(void) {
+    MenuPage result = {.total = 1};
+    bool graph = calculations[calc_row].result.kind != ExtraNone;
+    int previous = 0;
+    for (int first = 0, number = 1; first < extras_count; number++) {
+        int end = first, space = ExtrasBottom - 1 - ExtrasBody;
+        if (graph && first == 0) space -= ExtrasPlotHeight;
+        while (end < extras_count) {
+            const ExtraResult *row = &extra_results[end];
+            int height = extra_row_height(row, measure_math(row->text, 225));
+            if (end > first && height > space) break;
+            space -= height;
+            end++;
         }
-        if (extras_row<=last || extras_first>=extras_row) break;
-        extras_first++;
+        if (extras_row >= first && extras_row < end)
+            result = (MenuPage){first, end, number, number, previous};
+        result.total = number;
+        previous = first;
+        first = end;
     }
-    int y=y0+22;
-    if (graph && extras_first==0) {
-        draw_extra_plot(value,y);
-        y+=87;
+    return result;
+}
+
+static void draw_calc_extras(void) {
+    const CalculationValue *value = &calculations[calc_row].result;
+    rectangle(38, ExtrasTop, 244, ExtrasBottom - ExtrasTop, ModalBar);
+    rectangle(39, ExtrasTop + HEADER_HEIGHT, 242, ExtrasBottom - ExtrasTop - HEADER_HEIGHT - 1, White);
+    string_at(94, ExtrasTop + HEADER_TEXT_Y, "ADDITIONAL RESULTS", White, ModalBar);
+    MenuPage current = calc_extras_page();
+    int y = ExtrasBody;
+    if (value->kind != ExtraNone && current.first == 0) {
+        draw_extra_plot(value, y);
+        y += ExtrasPlotHeight;
     }
-    for (int i=extras_first;i<extras_count;i++) {
-        const ExtraResult *row=&extra_results[i];
-        MathBox box=measure_math(row->text,225);
-        int h=box.above+box.below+18;
-        bool mixed=!strcmp(row->label,"Mixed fraction");
-        if (mixed) h=52;
-        if (y+h>bottom-1 && i!=extras_first) break;
-        if (y+h>bottom-1) h=bottom-y-1;
+    for (int i = current.first; i < current.end; i++) {
+        const ExtraResult *row = &extra_results[i];
+        MathBox box = measure_math(row->text, 225);
+        int h = extra_row_height(row, box);
+        bool mixed = !strcmp(row->label, "Mixed fraction");
+        if (y+h>ExtrasBottom-1) h=ExtrasBottom-y-1;
         eadk_color_t paper=i==extras_row?FocusTint:White;
         rectangle(40,y,240,h,paper);
         int mid=y+box.above+2;
@@ -452,8 +465,7 @@ static void draw_calc_extras(void) {
         string_at(61,y+h-15,row->label,Grey,paper);
         rectangle(40,y+h-1,240,1,Line);
         y+=h;
-        if (y>=bottom-1) break;
+        if (y>=ExtrasBottom-1) break;
     }
-    rectangle(0,FOOTER,320,14,Light);
-    string_at(5,FOOTER,"UP/DOWN: move   OK: insert   BACK",Grey,Light);
+    menu_footer("UP/DOWN: move   OK: insert   BACK", extras_count, current);
 }

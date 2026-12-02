@@ -2,9 +2,9 @@
 
 Revision notes, equation sheets, worked examples, scientific solvers and a CAS calculator in a native **320 × 240 NumWorks external app**. This is the **original NumAI project**; [NumAI for Casio](https://github.com/cis5123467-sudo/numai-casio) is its related Graph Math+ port.
 
-Current release: **v0.1.4-r2**. Target: **NumWorks N0120 running Epsilon 24.8.0**.
+Current release: **v0.1.4-r4**. Target: **NumWorks N0120 running Epsilon 24.8.0 or 26.4.0**.
 
-[Download the latest release](https://github.com/cis5123467-sudo/numai/releases/latest) · [Download v0.1.4-r2](https://github.com/cis5123467-sudo/numai/releases/download/0.1.4-r2/numai-0.1.4-r2.nwa) · [Detailed release notes](https://github.com/cis5123467-sudo/numai/releases/tag/0.1.4-r2) · [Report an issue](https://github.com/cis5123467-sudo/numai/issues)
+[Download the latest release](https://github.com/cis5123467-sudo/numai/releases/latest) · [Download v0.1.4-r4](https://github.com/cis5123467-sudo/numai/releases/download/0.1.4-r4/numai-0.1.4-r4.nwa) · [Detailed release notes](https://github.com/cis5123467-sudo/numai/releases/tag/0.1.4-r4) · [Report an issue](https://github.com/cis5123467-sudo/numai/issues)
 
 ## Screenshots
 
@@ -22,14 +22,14 @@ Captured from NumAI **v0.1.4-r2** in the Cortex-M7 emulator at the calculator's 
 
 ## Install
 
-1. Download **`numai-0.1.4-r2.nwa`** from GitHub Releases. Choose the `.nwa` asset rather than GitHub's automatic source-code archive.
+1. Download **`numai-0.1.4-r4.nwa`** from GitHub Releases. Choose the `.nwa` asset rather than GitHub's automatic source-code archive.
 2. Connect the calculator by USB and open the [NumWorks external-app installer](https://my.numworks.com/apps) using your existing supported installation setup and a WebUSB-capable browser, such as desktop Chrome or Edge.
 3. Select the calculator, add the `.nwa` file and complete the installation.
 4. Open **NumAI** from the calculator's application menu. It starts directly in **CALCULATION**; use **TOOLBOX** for courses or **VAR** for equations and CAS.
 
 The icon, font, course notes and equation data are bundled into the app. No separate content files or online account are needed to use the installed application.
 
-Back up existing Python scripts, including NumAI session records, before replacing an installation or resetting the calculator. Persistent sessions use the N0120 Epsilon **24.8.0** Python-store layout. Other hardware/firmware combinations are not established targets; if the app cannot recognise a supported store, persistent saving is unavailable. A hardware reset can clear Epsilon's RAM-backed scripts.
+Back up existing Python scripts, including NumAI session records, before replacing an installation or resetting the calculator. Persistent sessions support the N0120 Python-store layouts for **Epsilon 24.8.0 and 26.4.0**. Persistent saving is available when NumAI recognises a supported store. A hardware reset can clear Epsilon's RAM-backed scripts.
 
 ## Revision and solving
 
@@ -42,6 +42,10 @@ Back up existing Python scripts, including NumAI session records, before replaci
 - **Trigonometric equation solver, triangle solver and Physics formula rearranger**, alongside factorisation, simplification, solving, differentiation, integration and completing the square.
 - **Exact fractions and roots where supported**, decimal approximations, additional answer formats, factorials, stored variables, Ans and automatic completion of missing final parentheses.
 - **Named calculation sessions**, autosave, reusable solver History, course favourites and separate Physics/Chemistry equation favourites.
+
+### Pascal’s Triangle
+
+Press **VAR → Pascal’s Triangle**. Set the first and last rows from **0 to 66**, then press **OK** or **EXE**. The diagram shows exact binomial coefficients. Use **Up/Down** to scroll through rows and **Left/Right** to pan across wide rows. **Back** returns to the bounds form, then to the tool’s menu entry.
 
 ### Courses and notes
 
@@ -194,6 +198,7 @@ Examples include **cm³ → dm³**, **cL → mL**, **g/cm³ → kg/m³**, **kWh 
 | **OK / EXE** | Open the selection or submit a calculation |
 | **1–9** in an option menu | Open the option with that number |
 | **ALPHA + letter** in an option menu | Open the option with that letter |
+| **Left / Right** in option menus | Previous / next page |
 | **0** in a long option menu | Cycle to the next shortcut group |
 | **UP / DOWN** | Navigate lists, scroll notes or change fields |
 | **UP from calculation input** | Select a previous calculation |
@@ -219,7 +224,7 @@ Examples include **cm³ → dm³**, **cL → mL**, **g/cm³ → kg/m³**, **kWh 
 | **ALPHA + ANS** | Return to calculation home from any page |
 | **BACK / HOME** | Return to the previous page / exit to the calculator launcher |
 
-Menu shortcuts follow list order. The first nine items use **1–9**, followed by **A–Z**. In longer menus, **0** cycles groups of up to 35 options. Labels stay fixed while scrolling within a group. Arrow keys and OK/EXE also work, and calculation, search, session name and solver fields keep normal text entry.
+Menu shortcuts follow list order. The first nine items use **1–9**, followed by **A–Z**. In longer menus, **0** cycles groups of up to 35 options. Labels stay fixed across pages within a group. **Left/Right** switches pages, **Up/Down** moves the selection, and **OK/EXE** opens it. Multipage menus show the page number and available directions. Calculation, search, session-name and solver fields keep their normal editing controls.
 
 Shift/Alpha status appears in the header. The clipboard belongs to NumAI and is not a shared clipboard for other calculator apps. Angle mode defaults to **degrees**; radians are available in Preferences.
 
@@ -279,14 +284,14 @@ make build
 make check
 ```
 
-`make build` creates **`releases/numai-0.1.4-r2.nwa`** inside the repository. `make check` links a loader-oriented test ELF at **`build/0.1.4-r2/numai.elf`** using nwlink. It is a packaging/linking check, not an automated runtime test.
+`make build` creates **`releases/numai-0.1.4-r4.nwa`** inside the repository. `make check` links a loader-oriented test ELF at **`build/0.1.4-r4/numai.elf`** using nwlink. It is a packaging/linking check, not an automated runtime test.
 
 The Makefile pins **nwlink 1.0.0**, generates its EADK header through nwlink and targets **Cortex-M7**, Thumb instructions and hardware floating point. C99 sources compile with size optimisation and warnings treated as errors. Icon conversion is part of the build; no local research documents or test tools are needed to compile the app.
 
 Override the version for a separately named build:
 
 ```sh
-make check VERSION=0.1.4-r2-custom
+make check VERSION=0.1.4-r4-custom
 ```
 
 This changes the artifact name, build directory and compiled version string. It does not install the app. Transfer the `.nwa` separately through your authorised calculator installation setup. `make clean` removes local build directories.
@@ -310,11 +315,11 @@ Local `.nwa` files are kept in `releases/` and ignored by Git, along with object
 
 ## Validation and compatibility
 
-See the [v0.1.4-r2 release notes](https://github.com/cis5123467-sudo/numai/releases/tag/0.1.4-r2) for the current build’s emulator and package checks.
+See the [v0.1.4-r4 release notes](https://github.com/cis5123467-sudo/numai/releases/tag/0.1.4-r4) for the current build’s emulator and package checks.
 
-The v0.1.4-r2 package was inspected and exercised using a **Cortex-M7/Unicorn harness with simulated EADK keyboard and display calls**. The checks cover displayed atoms, reaction steps, topic navigation and return positions. Physical N0120 testing is pending.
+The v0.1.4-r4 package was inspected and exercised using a **Cortex-M7/Unicorn harness with simulated EADK keyboard and display calls**. The new checks cover menu paging and selection recall, the 18-pixel header, Pascal’s Triangle, and session persistence using the N0120 Epsilon 24.8.0 and 26.4.0 memory layouts. Physical N0120 testing is pending.
 
-Checks covered:
+Earlier release checks covered:
 
 - Calculation/CAS behaviour, 33 CAS cases, keypad mappings and command prefixes.
 - Fractions, powers, cursor movement, exact/decimal history and contextual results.
@@ -324,8 +329,6 @@ Checks covered:
 - Linear, square, cubic, percentage and temperature conversions; the updated unit selectors/results and Courses ordering.
 - Opening and scrolling all **129 entries exposed through Physics**, with eight first-position Key Ideas pages and no page reaching the 240-line wrapping limit.
 - Rendered screenshots and a final-build menu/Physics Key Ideas smoke check.
-
-These checks exercise the ARM app but do not model every aspect of Epsilon or physical hardware. **Physical N0120 testing of v0.1.3 remains pending.** Persistent storage deliberately recognises the established Epsilon 24.8.0 layout rather than assuming all firmware versions have identical memory structures.
 
 When reporting a problem, include the NumAI version, calculator model, Epsilon version, whether it happens after relaunch/reset, the exact input or menu sequence, and a screen photo where relevant.
 

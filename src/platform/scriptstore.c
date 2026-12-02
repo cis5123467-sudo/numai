@@ -58,7 +58,7 @@ bool script_record_save(ScriptStore store, const char *name, const char *owner,
 ScriptStore calculator_script_store(void) {
 #if PLATFORM_DEVICE
     // Epsilon publishes this metadata in the userland image header. Use only
-    // the official N0120 layout tested by the application, and fail closed.
+    // the N0120 header and record layouts validated for these Epsilon versions.
     typedef struct {
         uint32_t magic;
         char version[8];
@@ -72,7 +72,8 @@ ScriptStore calculator_script_store(void) {
     for (unsigned i = 0; i < sizeof(headers) / sizeof(*headers); i++) {
         const Userland *header = (const Userland *)headers[i];
         if (header->magic != signature || header->footer != signature ||
-            memcmp(header->version, "24.8.0", sizeof("24.8.0")) ||
+            (memcmp(header->version, "24.8.0", sizeof("24.8.0")) &&
+             memcmp(header->version, "26.4.0", sizeof("26.4.0"))) ||
             code < header->apps_start || code >= header->apps_end) continue;
         uintptr_t addr = header->storage;
         uint32_t size = header->capacity;
