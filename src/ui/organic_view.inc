@@ -1,20 +1,47 @@
 enum { OrganicDiagramHeight = 140, OrganicOverviewHeight = 150 };
+#ifdef NUMAI_TELAVIV_THEME
+#define EsterGreen (Blue)
+#else
 static const eadk_color_t EsterGreen = 0x342a;
+#endif
 
-static void organic_atom(int x, int y, char symbol, eadk_color_t ink, eadk_color_t paper) {
+typedef struct {
+    int left, top, right, bottom;
+} OrganicBounds;
+
+static void organic_include(OrganicBounds *bounds, int x, int y, int width, int height) {
+    if (x < bounds->left) bounds->left = x;
+    if (y < bounds->top) bounds->top = y;
+    if (x+width > bounds->right) bounds->right = x+width;
+    if (y+height > bounds->bottom) bounds->bottom = y+height;
+}
+
+static void organic_rect(OrganicBounds *bounds, int x, int y, int width, int height, eadk_color_t ink) {
+    if (width <= 0 || height <= 0) return;
+    if (bounds) organic_include(bounds,x,y,width,height);
+    else rectangle(x,y,width,height,ink);
+}
+
+static void organic_label(OrganicBounds *bounds, int x, int y, const char *label,
+                          eadk_color_t ink, eadk_color_t paper) {
+    if (bounds) organic_include(bounds,x,y,(int)strlen(label)*CHAR_WIDTH,CHAR_HEIGHT);
+    else draw_text(x,y,label,ink,paper,true);
+}
+
+static void organic_atom(OrganicBounds *bounds, int x, int y, char symbol,
+                         eadk_color_t ink, eadk_color_t paper) {
     char label[] = {symbol, 0};
-    if (symbol == 'B') draw_text(x - 7, y - 7, "Br", ink, paper, true);
-    else draw_text(x - 3, y - 7, label, ink, paper, true);
+    organic_label(bounds,x-(symbol == 'B' ? 7 : 3),y-7,symbol == 'B' ? "Br" : label,ink,paper);
 }
 
-static void organic_horizontal(int left, int right, int y, int order, eadk_color_t ink) {
+static void organic_horizontal(OrganicBounds *bounds, int left, int right, int y, int order, eadk_color_t ink) {
     for (int line = 0; line < order; line++)
-        rectangle(left + 7, y + 3 * line - 3 * (order - 1) / 2, right - left - 14, 1, ink);
+        organic_rect(bounds,left+7,y+3*line-3*(order-1)/2,right-left-14,1,ink);
 }
 
-static void organic_vertical(int x, int top, int bottom, int order, eadk_color_t ink) {
+static void organic_vertical(OrganicBounds *bounds, int x, int top, int bottom, int order, eadk_color_t ink) {
     for (int line = 0; line < order; line++)
-        rectangle(x + 4 * line - 2 * (order - 1), top + 7, 1, bottom - top - 14, ink);
+        organic_rect(bounds,x+4*line-2*(order-1),top+7,1,bottom-top-14,ink);
 }
 
 static char organic_branch(const OrganicMolecule *molecule, int atom) {
@@ -58,27 +85,26 @@ static eadk_color_t organic_colour(const OrganicMolecule *molecule, int atom, in
     return Ink;
 }
 
-static void draw_organic_structure(const OrganicMolecule *molecule, int centre, int top,
-                                   bool compact, eadk_color_t paper, int accent) {
+static void organic_structure(const OrganicMolecule *molecule, OrganicBounds *bounds, int start, int y,
+                              bool compact, eadk_color_t paper, int accent) {
     int count = (int)strlen(molecule->chain);
     int spacing = compact ? 28 : 41;
     if (count > 1 && (count - 1) * spacing > 258) spacing = 258 / (count - 1);
-    int start = centre - (count - 1) * spacing / 2;
     int end = start + (count - 1) * spacing;
-    int y = top + 78, gap = 22;
+    int gap = 22;
 
     if (molecule->ends) {
         int left = start - 16, right = end + 16;
-        rectangle(start - 24, y, 17, 1, EsterGreen);
-        rectangle(end + 7, y, 17, 1, EsterGreen);
+        organic_rect(bounds,start-24,y,17,1,EsterGreen);
+        organic_rect(bounds,end+7,y,17,1,EsterGreen);
         if (molecule->ends == 1) {
             for (int i = 0; i < 2; i++) {
                 int x = i ? right : left;
-                rectangle(x, y - 52, 1, 82, Ink);
-                rectangle(x - (i ? 5 : 0), y - 52, 6, 1, Ink);
-                rectangle(x - (i ? 5 : 0), y + 29, 6, 1, Ink);
+                organic_rect(bounds,x,y-52,1,82,Ink);
+                organic_rect(bounds,x-(i ? 5 : 0),y-52,6,1,Ink);
+                organic_rect(bounds,x-(i ? 5 : 0),y+29,6,1,Ink);
             }
-            draw_text(right + 4, y + 25, "n", Ink, paper, true);
+            organic_label(bounds,right+4,y+25,"n",Ink,paper);
         }
     }
 
@@ -91,76 +117,95 @@ static void draw_organic_structure(const OrganicMolecule *molecule, int centre, 
             eadk_color_t next = organic_colour(molecule, i + 1, accent);
             eadk_color_t bond = ink == next ? ink : EsterGreen;
             if (ink == Ink || next == Ink) bond = Ink;
-            organic_horizontal(x, x + spacing, y, right, bond);
+            organic_horizontal(bounds,x,x+spacing,y,right,bond);
         }
-        organic_atom(x, y, symbol, ink, paper);
+        organic_atom(bounds,x,y,symbol,ink,paper);
         /* CO is shown with a triple bond and has no attached hydrogen. */
         if (symbol != 'C' || left == 3 || right == 3) continue;
 
         int hydrogen = 4 - left - right;
         if (branch != ' ') {
             int branch_y = y - (branch == 'o' ? 26 : 32);
-            organic_vertical(x, branch_y, y, branch == 'o' ? 2 : 1, ink);
-            organic_atom(x, branch_y, branch == 'o' ? 'O' : branch, ink, paper);
+            organic_vertical(bounds,x,branch_y,y,branch == 'o' ? 2 : 1,ink);
+            organic_atom(bounds,x,branch_y,branch == 'o' ? 'O' : branch,ink,paper);
             hydrogen -= branch == 'o' ? 2 : 1;
             if (branch == 'C' || branch == 'O') {
-                organic_vertical(x, branch_y - 18, branch_y, 1, ink);
-                organic_atom(x, branch_y - 18, 'H', ink, paper);
+                organic_vertical(bounds,x,branch_y-18,branch_y,1,ink);
+                organic_atom(bounds,x,branch_y-18,'H',ink,paper);
             }
             if (branch == 'C') {
-                organic_horizontal(x - 18, x, branch_y, 1, ink);
-                organic_horizontal(x, x + 18, branch_y, 1, ink);
-                organic_atom(x - 18, branch_y, 'H', ink, paper);
-                organic_atom(x + 18, branch_y, 'H', ink, paper);
+                organic_horizontal(bounds,x-18,x,branch_y,1,ink);
+                organic_horizontal(bounds,x,x+18,branch_y,1,ink);
+                organic_atom(bounds,x-18,branch_y,'H',ink,paper);
+                organic_atom(bounds,x+18,branch_y,'H',ink,paper);
             }
         } else if (hydrogen > 0) {
-            organic_vertical(x, y - gap, y, 1, ink);
-            organic_atom(x, y - gap, 'H', ink, paper);
+            organic_vertical(bounds,x,y-gap,y,1,ink);
+            organic_atom(bounds,x,y-gap,'H',ink,paper);
             hydrogen--;
         }
         if (hydrogen > 0) {
-            organic_vertical(x, y, y + gap, 1, ink);
-            organic_atom(x, y + gap, 'H', ink, paper);
+            organic_vertical(bounds,x,y,y+gap,1,ink);
+            organic_atom(bounds,x,y+gap,'H',ink,paper);
             hydrogen--;
         }
         if (hydrogen > 0 && i == 0) {
-            organic_horizontal(x - gap, x, y, 1, ink);
-            organic_atom(x - gap, y, 'H', ink, paper);
+            organic_horizontal(bounds,x-gap,x,y,1,ink);
+            organic_atom(bounds,x-gap,y,'H',ink,paper);
             hydrogen--;
         }
         if (hydrogen > 0 && i == count - 1) {
-            organic_horizontal(x, x + gap, y, 1, ink);
-            organic_atom(x + gap, y, 'H', ink, paper);
+            organic_horizontal(bounds,x,x+gap,y,1,ink);
+            organic_atom(bounds,x+gap,y,'H',ink,paper);
         }
     }
 }
 
+static void draw_organic_structure(const OrganicMolecule *molecule, int centre, int mid,
+                                   bool compact, eadk_color_t paper, int accent) {
+    OrganicBounds bounds = {-3, -7, 4, 7}; // The first atom straddles the origin.
+    organic_structure(molecule,&bounds,0,0,compact,paper,accent);
+    organic_structure(molecule,NULL,centre-(bounds.left+bounds.right)/2,
+                      mid-(bounds.top+bounds.bottom)/2,compact,paper,accent);
+}
+
 static void organic_math(const char *formula, int y, eadk_color_t paper) {
-    MathCanvas canvas = {math_text, rectangle, Ink, paper};
+    MathCanvas canvas = {math_text, rectangle, Ink, paper, PaleGold, math_parenthesis};
     MathBox box = measure_math(formula, 292);
     paint_math(formula, 292, (320 - box.width) / 2, y, &canvas);
 }
 
+static void organic_centred_line(const char *text, int centre, int y, int columns,
+                                  eadk_color_t ink, eadk_color_t paper, bool bold) {
+    char line[TEXT_WIDTH+1];
+    snprintf(line,sizeof(line),"%.*s",columns,text);
+    draw_text(centre-(int)strlen(line)*CHAR_WIDTH/2,y,line,ink,paper,bold);
+}
+
 static void draw_organic_diagram(const OrganicMolecule *molecule, int top, eadk_color_t paper, int accent) {
-    clipped(11, top + 1, molecule->name, TEXT_WIDTH, Blue, paper);
-    draw_organic_structure(molecule, 160, top, false, paper, accent);
+    organic_centred_line(molecule->name,160,top+1,TEXT_WIDTH,Blue,paper,false);
+    char label[90] = "";
     if (*molecule->formula && *molecule->condensed) {
-        char label[90];
         snprintf(label, sizeof(label), "%s   |   %s", molecule->formula, molecule->condensed);
-        organic_math(label, top + 124, paper);
-    } else if (*molecule->formula || *molecule->condensed) {
-        organic_math(*molecule->formula ? molecule->formula : molecule->condensed, top + 124, paper);
     }
+    bool two_lines = *label && measure_math(label,640).width > 292;
+    draw_organic_structure(molecule,160,top+(two_lines ? 61 : 70),false,paper,accent);
+    if (two_lines) {
+        organic_math(molecule->formula,top+111,paper);
+        organic_math(molecule->condensed,top+130,paper);
+    } else if (*label) organic_math(label,top+124,paper);
+    else if (*molecule->formula || *molecule->condensed)
+        organic_math(*molecule->formula ? molecule->formula : molecule->condensed,top+124,paper);
 }
 
 static void draw_organic_comparison(int top) {
     const OrganicMolecule *butane = &organic_molecules[OrganicButane];
     const OrganicMolecule *methylpropane = &organic_molecules[OrganicMethylpropane];
-    draw_text(11, top + 2, butane->name, Blue, White, true);
-    draw_text(168, top + 2, methylpropane->name, Blue, White, true);
+    organic_centred_line(butane->name,80,top+2,21,Blue,White,true);
+    organic_centred_line(methylpropane->name,240,top+2,21,Blue,White,true);
     rectangle(159, top + 19, 1, OrganicDiagramHeight - 25, Line);
-    draw_organic_structure(butane, 80, top, true, White, 0);
-    draw_organic_structure(methylpropane, 240, top, true, White, 0);
+    draw_organic_structure(butane,80,top+74,true,White,0);
+    draw_organic_structure(methylpropane,240,top+74,true,White,0);
 }
 
 static void organic_caption(const char *text, int y, eadk_color_t ink) {
@@ -171,9 +216,7 @@ static void organic_caption(const char *text, int y, eadk_color_t ink) {
             while (length > 0 && text[length] != ' ') length--;
             if (length == 0) length = TEXT_WIDTH;
         }
-        char line[TEXT_WIDTH + 1];
-        snprintf(line, sizeof(line), "%.*s", length, text);
-        string_at(11, y, line, ink, White);
+        organic_centred_line(text,160,y,length,ink,White,false);
         text += length;
         while (*text == ' ') text++;
         y += 14;
@@ -182,8 +225,8 @@ static void organic_caption(const char *text, int y, eadk_color_t ink) {
 
 static void draw_organic_reaction(const OrganicReaction *reaction, int stage, int top) {
     if (!stage) {
-        clipped(11, top + 2, reaction->name, TEXT_WIDTH, Blue, White);
-        if (reaction->practice) string_at(11, top + 17, "Extra practice", Grey, White);
+        organic_centred_line(reaction->name,160,top+2,TEXT_WIDTH,Blue,White,false);
+        if (reaction->practice) organic_centred_line("Extra practice",160,top+17,TEXT_WIDTH,Grey,White,false);
         organic_math(reaction->reactants, top + 41, White);
         rectangle(150, top + 61, 20, 1, Blue);
         for (int i = 0; i <= 3; i++) rectangle(169 - i, top + 61 - i, 1, 1, Blue);
@@ -198,7 +241,7 @@ static void draw_organic_reaction(const OrganicReaction *reaction, int stage, in
         return;
     }
     const OrganicStage *part = &reaction->stages[stage - 1];
-    string_at(11, top + 1, part->label, Grey, White);
+    organic_centred_line(part->label,160,top+1,TEXT_WIDTH,Grey,White,false);
     draw_organic_diagram(&organic_molecules[part->molecule], top + 15, White, part->accent);
     organic_caption(part->note, top + 150, Ink);
 }
@@ -219,7 +262,7 @@ static void draw_organic_detail(void) {
         header(reaction->topic == OrganicCondensation ? "Polyester (higher only)" : "Displayed equation",
                progress, false);
         draw_organic_reaction(reaction, organic_stage, 27);
-        if (!organic_stage) string_at(11, 202, "RIGHT: view full structures", Blue, White);
+        if (!organic_stage) organic_centred_line("RIGHT: view full structures",160,202,TEXT_WIDTH,Blue,White,false);
         footer(topic_mode ? "LEFT/RIGHT: steps   TOOLBOX: notes   BACK" :
                             "LEFT/RIGHT: steps   TOOLBOX: topic   BACK");
         return;
@@ -228,15 +271,15 @@ static void draw_organic_detail(void) {
     header("Displayed formula", NULL, false);
     draw_organic_diagram(molecule, 28, White, 0);
     if (molecule->topic == OrganicCondensation) {
-        string_at(11, 177, "Separate Chemistry (higher only)", Grey, White);
+        organic_centred_line("Separate Chemistry (higher only)",160,177,TEXT_WIDTH,Grey,White,false);
         bool diacid = organic_branch(molecule, 2) == 'o';
-        string_at(11, 191, diacid ? "Two carboxylic acid groups (-COOH)" :
-                                   "Two alcohol groups (-OH)", Ink, White);
+        organic_centred_line(diacid ? "Two carboxylic acid groups (-COOH)" :
+                                    "Two alcohol groups (-OH)",160,191,TEXT_WIDTH,Ink,White,false);
         organic_math(diacid ? "HOOC(CH_{2})_{n-2}COOH  |  C_{n}H_{2n-2}O_{4}" :
                              "HO(CH_{2})_{n}OH  |  C_{n}H_{2n+2}O_{2}", 215, White);
     } else if (organic_extra_ester(entry)) {
-        string_at(11, 177, "Extra practice", Grey, White);
-        string_at(11, 195, "Find the ester link: -C(=O)-O-.", Ink, White);
+        organic_centred_line("Extra practice",160,177,TEXT_WIDTH,Grey,White,false);
+        organic_centred_line("Find the ester link: -C(=O)-O-.",160,195,TEXT_WIDTH,Ink,White,false);
     } else if (entry == OrganicButane || entry == OrganicMethylpropane) {
         organic_caption("Butane and methylpropane share a formula and have different structures.", 177, Ink);
     }

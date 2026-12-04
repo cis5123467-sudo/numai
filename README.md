@@ -2,9 +2,11 @@
 
 Revision notes, equation sheets, worked examples, scientific solvers and a CAS calculator in a native **320 × 240 NumWorks external app**. This is the **original NumAI project**; [NumAI for Casio](https://github.com/cis5123467-sudo/numai-casio) is its related Graph Math+ port.
 
-Current release: **v0.1.4-r5**. Target: **NumWorks N0120 running Epsilon 24.8.0 or 26.4.0**.
+Current release: **v0.1.4-r10**. The calculation screen uses native-sized Epsilon font glyphs, smooth parentheses that resize around their contents, and coloured input slots for unfinished fractions and powers. Target: **NumWorks N0120 running Epsilon 24.8.0 or 26.4.0**.
 
-[Download the latest release](https://github.com/cis5123467-sudo/numai/releases/latest) · [Download v0.1.4-r5](https://github.com/cis5123467-sudo/numai/releases/download/0.1.4-r5/numai-0.1.4-r5.nwa) · [Detailed release notes](https://github.com/cis5123467-sudo/numai/releases/tag/0.1.4-r5) · [Report an issue](https://github.com/cis5123467-sudo/numai/issues)
+[Download the latest release](https://github.com/cis5123467-sudo/numai/releases/latest) · [Download v0.1.4-r10](https://github.com/cis5123467-sudo/numai/releases/download/0.1.4-r10/numai-0.1.4-r10.nwa) · [Detailed release notes](https://github.com/cis5123467-sudo/numai/releases/tag/0.1.4-r10) · [Report an issue](https://github.com/cis5123467-sudo/numai/issues)
+
+Open the A-level maths Toolbox with **VAR → Right → Right → Toolbox**. Pick a function to insert an editable example into Calculation. The Toolbox includes numeric calculus, probability and distributions, number tools, trig and hyperbolic functions, angles and coordinate conversions, and mathematical constants. Numeric derivative and integral results are estimates. For scientific unit conversions, use **Unit conversions** on page 1 of Equations and CAS.
 
 ## Screenshots
 
@@ -288,7 +290,7 @@ make build
 make check
 ```
 
-`make build` creates **`releases/numai-0.1.4-r5.nwa`** inside the repository. `make check` links a loader-oriented test ELF at **`build/0.1.4-r5/numai.elf`** using nwlink. It is a packaging/linking check, not an automated runtime test.
+`make build` creates **`releases/numai-0.1.4-r10.nwa`** inside the repository. `make check` links a loader-oriented test ELF at **`build/0.1.4-r10/numai.elf`** using nwlink. It is a packaging/linking check, not an automated runtime test.
 
 The Makefile pins **nwlink 1.0.0**, generates its EADK header through nwlink and targets **Cortex-M7**, Thumb instructions and hardware floating point. C99 sources compile with size optimisation and warnings treated as errors. Icon conversion is part of the build; no local research documents or test tools are needed to compile the app.
 
@@ -319,7 +321,7 @@ Local `.nwa` files are kept in `releases/` and ignored by Git, along with object
 
 ## Validation and compatibility
 
-See the [v0.1.4-r5 release notes](https://github.com/cis5123467-sudo/numai/releases/tag/0.1.4-r5) for the current build’s emulator and package checks.
+See the [v0.1.4-r5 release notes](https://github.com/cis5123467-sudo/numai/releases/tag/0.1.4-r5) for that build’s emulator and package checks.
 
 The v0.1.4-r5 package was inspected and exercised using a **Cortex-M7/Unicorn harness with simulated EADK keyboard and display calls**. The revision was checked for stock palette fallback, theme inheritance, and preference persistence in Cortex-M7 emulation. Physical N0120 testing is pending.
 

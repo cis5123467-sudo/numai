@@ -65,26 +65,22 @@ ScriptStore calculator_script_store(void) {
         uint32_t storage, capacity, apps_start, apps_end, apps_ram_start, apps_ram_end;
         uint32_t device_start, device_end, footer;
     } Userland;
-    static const uintptr_t headers[] = {0x90020000u, 0x90420000u};
     const uint32_t signature = 0xdec0edfeu, store_signature = 0xee0bddbau;
-    uintptr_t code = (uintptr_t)&calculator_script_store;
-    ScriptStore result = {0};
-    for (unsigned i = 0; i < sizeof(headers) / sizeof(*headers); i++) {
-        const Userland *header = (const Userland *)headers[i];
-        if (header->magic != signature || header->footer != signature ||
-            (memcmp(header->version, "24.8.0", sizeof("24.8.0")) &&
-             memcmp(header->version, "26.4.0", sizeof("26.4.0"))) ||
-            code < header->apps_start || code >= header->apps_end) continue;
-        uintptr_t addr = header->storage;
-        uint32_t size = header->capacity;
-        if (addr < 0x24000000u || addr >= 0x24040000u || (addr & 3) ||
-            size < 1024 || size > 0x10000u || size + 8 > 0x24040000u - addr)
-            continue;
-        if (*(const uint32_t *)addr != store_signature ||
-            memcmp((const void *)(addr + 4 + size), &store_signature, sizeof(store_signature))) continue;
-        if (result.records) return (ScriptStore){0};
-        result = (ScriptStore){(uint8_t *)(addr + 4), size};
-    }
+    const uintptr_t code = (uintptr_t)&calculator_script_store;
+    if (code < 0x90000000u || code >= 0x90800000u) return (ScriptStore){0};
+    const Userland *header = (const Userland *)(code < 0x90400000u ? 0x90020000u : 0x90420000u);
+    if (header->magic != signature || header->footer != signature ||
+        (memcmp(header->version, "24.8.0", sizeof("24.8.0")) &&
+         memcmp(header->version, "26.4.0", sizeof("26.4.0"))) ||
+        code < header->apps_start || code >= header->apps_end) return (ScriptStore){0};
+    uintptr_t addr = header->storage;
+    uint32_t size = header->capacity;
+    if (addr < 0x24000000u || addr >= 0x24040000u || (addr & 3) ||
+        size < 1024 || size > 0x10000u || size + 8 > 0x24040000u - addr ||
+        *(const uint32_t *)addr != store_signature ||
+        memcmp((const void *)(addr + 4 + size), &store_signature, sizeof(store_signature)))
+        return (ScriptStore){0};
+    ScriptStore result = {(uint8_t *)(addr + 4), size};
     if (valid_store(result)) return result;
 #endif
     return (ScriptStore){0};

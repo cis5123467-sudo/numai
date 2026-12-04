@@ -15,7 +15,10 @@
 
 typedef enum {
     Number, Variable, Add, Sub, Mul, Div, Pow, Sin, Cos, Tan, Exp, Ln, Log,
-    Sqrt, Abs, Asin, Acos, Atan, Choose, Permute, Binomial, Normal, Floor, Gcd, Min, Factorial
+    Sqrt, Abs, Asin, Acos, Atan, Choose, Permute, Binomial, Normal, Floor, Gcd, Min, Factorial, LogBase, Root, Cbrt, Round, Ceil, Trunc, Frac, Mod, Lcm, Max,
+    Sinh, Cosh, Tanh, Asinh, Acosh, Atanh, Degrees, Radians, Gradians, Dms,
+    Hypot, PolarAngle, RectX, RectY, Random, RandomInt, NormalPdf, NormalCdf, InverseNormal,
+    BinomialCdf, Poisson, PoissonCdf, Recurring, SlopeAt, IntegralBetween, SumOver, ProductOver
 } Kind;
 
 typedef struct {
@@ -54,7 +57,19 @@ static const struct { const char *name; Kind kind; int arity; } functions[] = {
     {"ln", Ln, 1}, {"log", Log, 1}, {"sqrt", Sqrt, 1}, {"abs", Abs, 1},
     {"asin", Asin, 1}, {"acos", Acos, 1}, {"atan", Atan, 1},
     {"ncr", Choose, 2}, {"npr", Permute, 2}, {"binom", Binomial, 3},
-    {"norm", Normal, 1}, {"floor", Floor, 1}, {"gcd", Gcd, 2}, {"min", Min, 2}
+    {"norm", Normal, 1}, {"floor", Floor, 1}, {"gcd", Gcd, 2}, {"min", Min, 2},
+    {"logb", LogBase, 2}, {"root", Root, 2}, {"cbrt", Cbrt, 1}, {"round", Round, 2},
+    {"rec", Recurring, 3}, {"ceil", Ceil, 1}, {"int", Trunc, 1}, {"frac", Frac, 1}, {"mod", Mod, 2},
+    {"lcm", Lcm, 2}, {"max", Max, 2},
+    {"sinh", Sinh, 1}, {"cosh", Cosh, 1}, {"tanh", Tanh, 1},
+    {"asinh", Asinh, 1}, {"acosh", Acosh, 1}, {"atanh", Atanh, 1},
+    {"deg", Degrees, 1}, {"rad", Radians, 1}, {"grad", Gradians, 1}, {"dms", Dms, 3},
+    {"hypot", Hypot, 2}, {"angle", PolarAngle, 2}, {"rectx", RectX, 2}, {"recty", RectY, 2},
+    {"rand", Random, 0}, {"randint", RandomInt, 2},
+    {"npdf", NormalPdf, 3}, {"ncdf", NormalCdf, 3}, {"invnorm", InverseNormal, 3},
+    {"binomcdf", BinomialCdf, 3}, {"poisson", Poisson, 2}, {"poissoncdf", PoissonCdf, 2},
+    {"slope", SlopeAt, 2}, {"integral", IntegralBetween, 3}, {"sum", SumOver, 3},
+    {"prod", ProductOver, 3}
 };
 
 static Expr make(Kind kind, Expr left, Expr right, double value) {
@@ -69,6 +84,20 @@ static Expr make(Kind kind, Expr left, Expr right, double value) {
 static Expr number(double value) { return make(Number, 0, 0, value); }
 static bool is_number(Expr expr, double value) {
     return expr && nodes[expr].kind == Number && nodes[expr].value == value;
+}
+
+// This generator is for calculator sampling.
+static double random_fraction(void) {
+    double range = (double)RAND_MAX + 1;
+    return ((double)rand() + rand() / range) / range;
+}
+
+static double normal_left(double z) { return erfc(-z / sqrt(2)) / 2; }
+
+static double binomial_mass(double n, double k, double p) {
+    if (p == 0) return k == 0;
+    if (p == 1) return k == n;
+    return exp(lgamma(n+1)-lgamma(k+1)-lgamma(n-k+1)+k*log(p)+(n-k)*log1p(-p));
 }
 
 static double numeric(Kind kind, double a, double b, double c) {
@@ -101,7 +130,82 @@ static double numeric(Kind kind, double a, double b, double c) {
         case Acos: return acos(a) / angle;
         case Atan: return atan(a) / angle;
         case Floor: return floor(a);
-        case Normal: return erfc(-a / sqrt(2)) / 2;
+        case Normal: return normal_left(a);
+        case LogBase: return log(a) / log(b);
+        case Root:
+            if (b == 0) return NAN;
+            return a < 0 && fmod(fabs(b),2) == 1 ? -pow(-a,1/b) : pow(a,1/b);
+        case Cbrt: return cbrt(a);
+        case Round: {
+            if (b != trunc(b) || fabs(b) > 15) return NAN;
+            double scale = pow(10,b);
+            return round(a*scale)/scale;
+        }
+        case Ceil: return ceil(a);
+        case Trunc: return trunc(a);
+        case Frac: return a-trunc(a);
+        case Mod: return fmod(a,b);
+        case Max: return isfinite(a) && isfinite(b) ? fmax(a,b) : NAN;
+        case Sinh: return sinh(a);
+        case Cosh: return cosh(a);
+        case Tanh: return tanh(a);
+        case Asinh: return asinh(a);
+        case Acosh: return acosh(a);
+        case Atanh: return atanh(a);
+        case Degrees: return a * (PI/180) / angle;
+        case Radians: return a / angle;
+        case Gradians: return a * (PI/200) / angle;
+        case Dms:
+            if (a != trunc(a) || !(b >= 0 && b < 60 && c >= 0 && c < 60)) return NAN;
+            return copysign(fabs(a)+b/60+c/3600,a) * (PI/180) / angle;
+        case Hypot: return hypot(a,b);
+        case PolarAngle: return a == 0 && b == 0 ? NAN : atan2(b,a)/angle;
+        case RectX: return a*cos(b*angle);
+        case RectY: return a*sin(b*angle);
+        case Random: return random_fraction();
+        case RandomInt:
+            if (a != trunc(a) || b != trunc(b) || b < a || fabs(a)>1e9 || fabs(b)>1e9) return NAN;
+            return a+floor(random_fraction()*(b-a+1));
+        case NormalPdf: case NormalCdf: case InverseNormal: {
+            if (!(c > 0 && isfinite(c))) return NAN;
+            if (kind == InverseNormal) {
+                if (!(a > 0 && a < 1)) return NAN;
+                double lo = -40, hi = 40;
+                for (int i = 0; i < 64; i++) {
+                    double mid = (lo+hi)/2;
+                    if (normal_left(mid) < a) lo = mid;
+                    else hi = mid;
+                }
+                return b+c*(lo+hi)/2;
+            }
+            double z = (a-b)/c;
+            return kind == NormalPdf ? (exp(-z*z/2)/sqrt(2*PI))/c : normal_left(z);
+        }
+        case Recurring:
+            if (a != trunc(a) || b != trunc(b) || c != trunc(c) || c < 1 || c > 9 || b < 0 || b >= pow(10,c))
+                return NAN;
+            return copysign(fabs(a)+b/(pow(10,c)-1),a);
+        case Poisson: case PoissonCdf: {
+            if (!(a >= 0 && a <= 4096 && a == floor(a) && b >= 0 && isfinite(b))) return NAN;
+            if (b == 0) return kind == PoissonCdf || a == 0;
+            if (kind == Poisson) return exp(a*log(b)-b-lgamma(a+1));
+            double total = 0;
+            for (int k = 0; k <= (int)a; k++) total += exp(k*log(b)-b-lgamma(k+1));
+            return fmin(total,1);
+        }
+        case Lcm: {
+            double divisor = numeric(Gcd,a,b,0);
+            return divisor == 0 ? 0 : fabs((a/divisor)*b);
+        }
+        case BinomialCdf:
+            if (!(a >= 0 && a <= 1024 && a == floor(a) && b == floor(b) && c >= 0 && c <= 1)) return NAN;
+            if (b < 0) return 0;
+            if (b >= a) return 1;
+            {
+                double total = 0;
+                for (int k = 0; k <= (int)b; k++) total += binomial_mass(a,k,c);
+                return fmin(total,1);
+            }
         case Choose: case Permute: case Binomial: {
             if (!(a >= 0 && a <= 1024 && b >= 0 && b <= a) ||
                 a != floor(a) || b != floor(b)) return NAN;
@@ -113,7 +217,7 @@ static double numeric(Kind kind, double a, double b, double c) {
             }
             if (kind != Binomial) return result;
             if (!(c >= 0 && c <= 1)) return NAN;
-            return result * pow(c, b) * pow(1 - c, a - b);
+            return binomial_mass(a,b,c);
         }
         case Gcd:
             if (!isfinite(a) || !isfinite(b) || a != trunc(a) || b != trunc(b)) return NAN;
@@ -188,7 +292,7 @@ static Expr atom(Parser *p) {
             return e;
         }
     }
-    if (*start == 'x') { p->input++; return make(Variable, 0, 0, 0); }
+
     if (strncmp(start, "pi", 2) == 0) {
         p->input += 2;
         Expr e = number(PI);
@@ -205,7 +309,7 @@ static Expr atom(Parser *p) {
         size_t len = strlen(functions[i].name);
         if (strncmp(start, functions[i].name, len) != 0 || start[len] != '(') continue;
         p->input += len + 1;
-        Expr first = expression(p), second = 0;
+        Expr first = functions[i].arity ? expression(p) : 0, second = 0;
         if (functions[i].arity > 1) {
             if (!take(p, ',')) p->invalid = true;
             second = expression(p);
@@ -217,6 +321,7 @@ static Expr atom(Parser *p) {
         if (!take(p, ')')) p->invalid = true;
         return make(functions[i].kind, first, second, 0);
     }
+    if (*start == 'x') { p->input++; return make(Variable, 0, 0, 0); }
     int index = variable_index(*start);
     if (index >= 0 && stored_variables.set[index]) {
         p->input++;
@@ -280,23 +385,73 @@ static Expr parse(const char *text, bool equation) {
     return p.invalid || *p.input || too_complex ? NO_NODE : result;
 }
 
-static double evaluate(Expr e, double x) {
+static double evaluate(Expr e, double x);
+static unsigned evaluation_depth, evaluation_budget;
+
+static double evaluate_node(Expr e, double x) {
     if (!e) return NAN;
     Node node = nodes[e];
     if (node.kind == Number) return node.value;
     if (node.kind == Variable) return x;
+    if (node.kind == SlopeAt) {
+        double point = evaluate(node.right,x);
+        double step = 1e-5*fmax(1,fabs(point));
+        double left = evaluate(node.left,point-step);
+        double centre = evaluate(node.left,point);
+        double right = evaluate(node.left,point+step);
+        if (fabs(right-2*centre+left) > 1e-3*step*fmax(1,fabs((right-left)/(2*step))))
+            return NAN;
+        return (right-left)/(2*step);
+    }
+    if (node.kind == IntegralBetween || node.kind == SumOver || node.kind == ProductOver) {
+        Node pair = nodes[node.right];
+        double lo = evaluate(pair.left,x), hi = evaluate(pair.right,x);
+        if (!isfinite(lo) || !isfinite(hi)) return NAN;
+        if (node.kind == IntegralBetween) {
+            const int slices = 256;
+            double h = (hi-lo)/slices;
+            double result = evaluate(node.left,lo)+evaluate(node.left,hi);
+            for (int i = 1; i < slices && isfinite(result); i++)
+                result += (i%2 ? 4 : 2)*evaluate(node.left,lo+i*h);
+            return result*h/3;
+        }
+        if (lo != trunc(lo) || hi != trunc(hi) || hi < lo || hi-lo > 4096 || fabs(lo)>1e9 || fabs(hi)>1e9)
+            return NAN;
+        double result = node.kind == SumOver ? 0 : 1;
+        for (int i = 0; i <= (int)(hi-lo) && isfinite(result); i++) {
+            double term = evaluate(node.left,lo+i);
+            if (node.kind == SumOver) result += term;
+            else result *= term;
+        }
+        return result;
+    }
+    if (node.kind == Random) return random_fraction();
     double a = evaluate(node.left, x);
-    if (node.kind == Binomial) {
+    if (node.kind == Binomial || node.kind == BinomialCdf || node.kind == NormalPdf ||
+        node.kind == NormalCdf || node.kind == InverseNormal || node.kind == Dms || node.kind == Recurring) {
         Node pair = nodes[node.right];
         return numeric(node.kind, a, evaluate(pair.left, x), evaluate(pair.right, x));
     }
     return numeric(node.kind, a, node.right ? evaluate(node.right, x) : 0, 0);
 }
 
+static double evaluate(Expr e, double x) {
+    if (!evaluation_depth) evaluation_budget = 65536;
+    if (!evaluation_budget) return NAN;
+    evaluation_budget--;
+    evaluation_depth++;
+    double value = evaluate_node(e,x);
+    evaluation_depth--;
+    return value;
+}
+
 static bool constant(Expr e) {
     if (!e) return false;
     Node n = nodes[e];
-    if (n.kind == Number) return true;
+    if (n.kind == Number || n.kind == Random) return true;
+    if (n.kind == SlopeAt) return constant(n.right);
+    if (n.kind == IntegralBetween || n.kind == SumOver || n.kind == ProductOver)
+        return constant(nodes[n.right].left) && constant(nodes[n.right].right);
     return n.kind != Variable && constant(n.left) && (!n.right || constant(n.right));
 }
 
@@ -457,7 +612,7 @@ static void expr_text(Writer *out, Expr e, int level) {
             if (functions[i].kind != n.kind) continue;
             append(out, functions[i].name);
             append(out, "(");
-            expr_text(out, n.left, 0);
+            if (functions[i].arity) expr_text(out, n.left, 0);
             if (functions[i].arity == 2) {
                 append(out, ",");
                 expr_text(out, n.right, 0);
@@ -1253,15 +1408,28 @@ static Exact exact_expression(Expr e) {
         return fabs(v.value) <= ExactLimit && trunc(v.value) == v.value ?
                (Exact){(int)v.value, 1, 1} : (Exact){0};
     }
+    if (v.kind == Random || v.kind == RandomInt || !v.left) return (Exact){0};
     Exact a = exact_expression(v.left);
     if (!a.d) return a;
+    if (v.kind == Recurring && a.d == 1 && a.rad == 1) {
+        Exact block = exact_expression(nodes[v.right].left);
+        Exact digits = exact_expression(nodes[v.right].right);
+        if (block.rad != 1 || block.d != 1 || block.n < 0 ||
+            digits.rad != 1 || digits.d != 1 || digits.n < 1 || digits.n > 9) return (Exact){0};
+        int denominator = (int)pow(10,digits.n)-1;
+        if (block.n > denominator) return (Exact){0};
+        int64_t numerator = (int64_t)abs(a.n)*denominator+block.n;
+        return exact_value(a.n < 0 ? -numerator : numerator,denominator,1);
+    }
     if (v.kind == Sqrt) return exact_root(a);
     if (v.kind == Sin || v.kind == Cos || v.kind == Tan) return exact_trig(v.kind, a);
     if (v.kind == Abs) return (Exact){abs(a.n), a.d, a.rad};
     if (v.kind < Add || v.kind > Pow) {
+        bool integer = v.kind == Floor || v.kind == Ceil || v.kind == Trunc || v.kind == Gcd ||
+                       v.kind == Lcm || v.kind == Choose || v.kind == Permute || v.kind == Factorial;
+        if (!integer) return (Exact){0};
         double value = evaluate(e, 0);
-        if ((v.kind == Floor || v.kind == Gcd || v.kind == Choose || v.kind == Permute || v.kind == Factorial) &&
-            isfinite(value) && fabs(value) <= ExactLimit && value == trunc(value))
+        if (isfinite(value) && fabs(value) <= ExactLimit && value == trunc(value))
             return (Exact){(int)value, 1, 1};
         return (Exact){0};
     }
@@ -1309,8 +1477,11 @@ bool cas_calculation(const char *input, bool degrees, CalculationValue *result) 
     result->denominator = exact.d;
     result->radicand = exact.rad;
     Writer out = {result->exact, sizeof(result->exact), 0};
-    if (exact.rad == 1) print(&out, "%d", exact.n);
-    else {
+    if (exact.rad == 1) {
+        // Use the proven fraction for its decimal so both forms agree.
+        result->value = (double)exact.n / exact.d;
+        print(&out, "%d", exact.n);
+    } else {
         if (exact.d != 1) append(&out, "(");
         if (exact.n < 0) append(&out, "-");
         if (abs(exact.n) != 1) print(&out, "%d*", abs(exact.n));

@@ -111,7 +111,7 @@ static bool token_is_unit(const char *text, const char *first) {
 static MathBox revision_line(const char *text, int x, int mid, eadk_color_t ink, eadk_color_t paper,
                              bool draw) {
     MathBox total = {0, 7, 7};
-    MathCanvas canvas = {math_text, rectangle, ink, paper};
+    MathCanvas canvas = {math_text, rectangle, ink, paper, PaleGold, math_parenthesis};
     const char *plain = text;
     bool physics = physics_notation();
     for (const char *p = text; *p;) {

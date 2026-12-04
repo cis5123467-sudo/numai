@@ -35,17 +35,19 @@ typedef enum { Prompt, Toolbox, Chapters, Topics, TopicMenu, Examples, Form, Rea
                ToolForm, ToolOutput, DecimalPlaces, CalcHistory, CalcExtras,
                GeneralMenu, EquationFavourites, SessionName, SessionList, About, HistoryResult, Search, RelatedEquations,
                OrganicFamilies, OrganicList, OrganicDetail, OrganicTopicList, OrganicTopicDetail,
-               PascalBounds, PascalDiagram } Page;
+               PascalBounds, PascalDiagram, FunctionGroups, FunctionItems } Page;
 typedef enum { CoursePins, PhysicsPins, ChemistryPins } FavouriteGroup;
 typedef enum { MenuCourses, MenuEquations, MenuNewSession, MenuOpenSession,
                MenuHistory, MenuShortcuts, MenuPreferences, MenuAbout, GeneralCount } GeneralItem;
 enum { CasFavourites, CasPhysics, CasChemistry, CasOrganic, CasUnits, CasRearrange, CasOperationStart,
-       CasTrig = CasOperationStart + OperationCount - 1, CasTriangle, CasSearch, CasPascal, CasCount };
+       CasTrig = CasOperationStart + OperationCount - 1, CasTriangle, CasSearch, CasPascal, CasFunctionToolbox, CasCount };
 static const char *const general_items[GeneralCount] = {
     "Courses", "Equations and CAS", "New Session", "Open Session",
     "History", "Keyboard Shortcuts", "Preferences", "About"
 };
 typedef struct { int row, first; } Selection;
+#include "ui/function_toolbox.inc"
+static Selection function_group, function_item;
 typedef struct {
     char text[EXPRESSION_SIZE];
     int cursor, anchor;
@@ -189,6 +191,30 @@ static eadk_color_t blend_colour(eadk_color_t ink, eadk_color_t paper, unsigned 
     unsigned green = blend_channel((ink >> 5) & 63, (paper >> 5) & 63, 6, alpha);
     unsigned blue = blend_channel(ink & 31, paper & 31, 5, alpha);
     return (red << 11) | (green << 5) | blue;
+}
+
+static void math_parenthesis(int x, int y, int width, int height, bool right,
+                             uint16_t ink, uint16_t paper) {
+    enum { MAX_WIDTH = 7, MAX_HEIGHT = 68, SUBPIXELS = 8 };
+    if (x < 0 || y < 0 || width > MAX_WIDTH || height < 2 || height > MAX_HEIGHT ||
+        x+width > EADK_SCREEN_WIDTH || y+height > EADK_SCREEN_HEIGHT) return;
+    eadk_color_t pixels[MAX_WIDTH * MAX_HEIGHT];
+    int cap = height / 2 < 7 ? height / 2 : 7;
+    for (int row = 0; row < height; row++) {
+        int edge = row < height-1-row ? row : height-1-row;
+        int curve = edge < cap ? cap-edge : 0;
+        // Rounded caps join a straight stem. Fractional coverage keeps the curve smooth.
+        int start = SUBPIXELS + (width-3)*SUBPIXELS*curve*curve/(cap*cap);
+        int end = start + 12;
+        for (int col = 0; col < width; col++) {
+            int left = col*SUBPIXELS, low = start > left ? start : left;
+            int high = end < left+SUBPIXELS ? end : left+SUBPIXELS;
+            int coverage = high-low;
+            pixels[row*width + (right ? width-1-col : col)] = coverage <= 0 ? paper :
+                coverage == SUBPIXELS ? ink : blend_colour(ink,paper,coverage*256/SUBPIXELS);
+        }
+    }
+    eadk_display_push_rect((eadk_rect_t){x,y,width,height},pixels);
 }
 
 // Use the EADK display syscall directly. Firmware text drawing requires
@@ -486,10 +512,9 @@ static bool expression_draft(const Field *field, char preview[EXPRESSION_SIZE], 
     }
     if (length + depth + 1 >= EXPRESSION_SIZE) return false;
     memcpy(preview, text, (size_t)length);
-    if (text[length - 1] == '^' || text[length - 1] == '/') preview[length++] = '?';
     memset(preview + length, ')', (size_t)depth);
     preview[length + depth] = 0;
-    *box = large ? measure_calculation(preview, width - 3) : measure_math(preview, width - 3);
+    *box = measure_math_input(preview, width - 3, large);
     return true;
 }
 
@@ -518,7 +543,7 @@ static void expression_entry(int x, int y, int width, int height, const Field *f
     bool selected = focused && field->anchor != field->cursor;
     eadk_color_t paper = selected ? PaleGold : White;
     if (selected) rectangle(x + 3, mid - box.above - 1, box.width + 2, box.above + box.below + 2, paper);
-    MathCanvas canvas = {large ? large_math_text : math_text, rectangle, Ink, paper};
+    MathCanvas canvas = {large ? large_math_text : math_text, rectangle, Ink, paper, PaleGold, math_parenthesis};
     MathCaret caret = paint_math_input(preview, width - 11, x + 4, mid, &canvas, field->cursor, large);
     if (focused && !selected) rectangle(caret.x, caret.y, 1, caret.height, Blue);
 }
@@ -604,7 +629,10 @@ static const char *selection_text(Page menu, int i) {
         case Examples:
             return i == 0 ? (topic()->example ? "Original example" : "Calculator example") :
                             topic()->detail->examples[i - 1].title;
+        case FunctionGroups: return function_groups[i].name;
+        case FunctionItems: return function_groups[function_group.row].items[i].name;
         case CasMenu:
+            if (i == CasFunctionToolbox) return "Toolbox";
             if (i == CasPascal) return "Pascal's Triangle";
             if (i == CasSearch) return "Search equations";
             if (i == CasFavourites) return "Favourites";
@@ -636,8 +664,10 @@ static const char *selection_text(Page menu, int i) {
             if (i == 1) return decimal ? "Numeric answers               Decimal" : "Numeric answers              Fractions";
             if (i == 2) return show_steps ? "Worked steps                      On" : "Worked steps                     Off";
             if (i == 3) return "CAS help";
+#ifndef NUMAI_TELAVIV_THEME
             if (i == 5) return follow_os_theme ? "Follow NumAI OS theme           On" :
                                                  "Follow NumAI OS theme          Off";
+#endif
             static char label[43];
             snprintf(label,sizeof(label),"Decimal places                     %d",decimal_places);
             return label;
@@ -661,6 +691,8 @@ static int count_for(Page menu) {
         case Topics: return chapter()->count;
         case TopicMenu: return topic()->labels[0] ? 4 : 3;
         case Examples: return 1 + EXTRA_EXAMPLES;
+        case FunctionGroups: return sizeof(function_groups)/sizeof(*function_groups);
+        case FunctionItems: return function_groups[function_group.row].count;
         case CasMenu: return CasCount;
         case GeneralMenu: return GeneralCount;
         case EquationFavourites: return 2;
@@ -681,7 +713,12 @@ static int count_for(Page menu) {
         case UnitGroups: return unit_group_count;
         case UnitFrom: case UnitTo: return selected_unit_group()->count;
         case History: return history_count;
-        case Settings: return 6;
+        case Settings:
+#ifdef NUMAI_TELAVIV_THEME
+            return 5;
+#else
+            return 6;
+#endif
         default: return 0;
     }
 }
@@ -700,6 +737,8 @@ static Selection *selection_for(Page menu) {
         case Topics: return &topic_selection;
         case TopicMenu: return &topic_action;
         case Examples: return &example_selection;
+        case FunctionGroups: return &function_group;
+        case FunctionItems: return &function_item;
         case CasMenu: return &cas_selection;
         case PhysicsList: return &physics_list_selection;
         case PhysicsSubjects: return &physics_subject;
@@ -715,7 +754,7 @@ static Selection *selection_for(Page menu) {
 }
 
 static void unit_text(int x, int mid, const char *text, eadk_color_t ink, eadk_color_t paper) {
-    MathCanvas canvas = {math_text, rectangle, ink, paper};
+    MathCanvas canvas = {math_text, rectangle, ink, paper, PaleGold, math_parenthesis};
     while (*text && x < 300) {
         if (*text == ' ') { x += CHAR_WIDTH; text++; continue; }
         const char *end = text + strcspn(text, " ");
@@ -812,7 +851,14 @@ static void draw_list(const char *title, const char *tag, bool filled) {
         if (active) {
             rectangle(4, y, 311, 20, paper);
         } else if (page == Toolbox) {
+#ifdef NUMAI_TELAVIV_THEME
+            const eadk_color_t stripes[] = {
+                Blue, ModalBar, Grey, TELAVIV_RGB565(0x2c4458),
+                TELAVIV_RGB565(0x5075f2), TELAVIV_RGB565(0x7fa2e6)
+            };
+#else
             const eadk_color_t stripes[] = {Blue, 0x5ca9, 0x9275, 0xc369, 0x46b1, 0x6b96};
+#endif
             rectangle(4, y + 1, 3, 18, stripes[i % (sizeof(stripes) / sizeof(*stripes))]);
         }
         draw_menu_label(i, 8, y + 3, active ? Blue : Grey, paper);
@@ -822,7 +868,11 @@ static void draw_list(const char *title, const char *tag, bool filled) {
     }
 
     if (page == SessionList)
+#ifdef NUMAI_TELAVIV_THEME
+        string_at(8, 186, session_store.records ? "Auto-saves sessions on the device." :
+#else
         string_at(8, 186, session_store.records ? "Auto-saves to the Python app." :
+#endif
                   "Sessions last until NumAI closes.", Grey, White);
     if (!count) string_at(8, 36, page == Favourites ?
                           "No favourites yet. Pin with Shift+VAR." : "No saved calculations yet.", Grey, White);
@@ -1132,6 +1182,8 @@ static void draw(void) {
         case UnitTo: draw_list("Convert to", NULL, false); break;
         case UnitValue: case UnitResult: draw_unit_conversion(); break;
         case CasMenu: draw_list("Equations and CAS", NULL, true); break;
+        case FunctionGroups: draw_list("Toolbox", NULL, true); break;
+        case FunctionItems: draw_list(function_groups[function_group.row].name, NULL, true); break;
         case GeneralMenu: draw_list("NumAI menu", NULL, true); break;
         case EquationFavourites: draw_list("Equation favourites", NULL, false); break;
         case SessionList: draw_list("Open session", NULL, false); break;
@@ -1636,6 +1688,8 @@ static void back(void) {
     switch (page) {
         case Toolbox: page = toolbox_parent; break;
         case CasMenu: page = cas_parent; break;
+        case FunctionGroups: page = CasMenu; break;
+        case FunctionItems: page = FunctionGroups; break;
         case PascalBounds: page = CasMenu; break;
         case PascalDiagram: page = PascalBounds; break;
         case GeneralMenu: page = general_parent; general_active = false; break;
@@ -1689,6 +1743,27 @@ static void back(void) {
             break;
         default: break;
     }
+}
+
+static void insert_toolbox_example(const char *example) {
+    if (!example) {
+        char previous[EXPRESSION_SIZE+2];
+        snprintf(previous,sizeof(previous),"(%s)",*ans ? ans : "0");
+        insert(&prompt,previous);
+        page = Prompt;
+        return;
+    }
+    int start = selection_start(&prompt);
+    int end = selection_end(&prompt);
+    if (strlen(prompt.text) - (size_t)(end-start) + strlen(example) >= sizeof(prompt.text)) return;
+    insert(&prompt, example);
+    const char *first = strchr(example, '(');
+    if (first && first[1] && first[1] != ')') {
+        const char *last = first+1+strcspn(first+1,",)");
+        prompt.anchor = start+(int)(first+1-example);
+        prompt.cursor = start+(int)(last-example);
+    }
+    page = Prompt;
 }
 
 static void choose(void) {
@@ -1772,6 +1847,7 @@ static void choose(void) {
                 case CasFavourites: equation_favourite_selection = (Selection){0}; page = EquationFavourites; break;
                 case CasSearch: begin_search(true); break;
                 case CasPascal: open_pascal(); break;
+                case CasFunctionToolbox: function_group = (Selection){0}; page = FunctionGroups; break;
                 case CasPhysics: case CasChemistry:
                     chemistry_sheet = cas_selection.row == CasChemistry;
                     favourite_origin = equation_from_related = false;
@@ -1793,6 +1869,13 @@ static void choose(void) {
                 case CasTriangle: open_tool(TriangleSolver); break;
                 default: form_for(cas_menu_operation(cas_selection.row), NULL, CasMenu); break;
             }
+            break;
+        case FunctionGroups:
+            function_item = (Selection){0};
+            page = FunctionItems;
+            break;
+        case FunctionItems:
+            insert_toolbox_example(function_groups[function_group.row].items[function_item.row].example);
             break;
         case OrganicFamilies:
             organic_choice = (Selection){0};
@@ -1860,7 +1943,9 @@ static void choose(void) {
             if (settings_selection.row == 2) show_steps = !show_steps;
             if (settings_selection.row < 3) session_autosave();
             if (settings_selection.row == 3) begin_read("CAS help", cas_help);
+#ifndef NUMAI_TELAVIV_THEME
             if (settings_selection.row == 5) toggle_os_theme(session_store);
+#endif
             if (settings_selection.row == 4) {
                 decimal_selection = (Selection){decimal_places,0};
                 page = DecimalPlaces;
@@ -1924,6 +2009,7 @@ static char alpha_character(int key, bool capitals) {
 
 static void edit(Field *field, int key, bool shifted, bool alphabetic, char letter) {
     int from = selection_start(field), to = selection_end(field);
+    bool calculation = field == &prompt && page == Prompt;
     if (letter) {
         const char text[] = {letter, 0};
         insert(field, text);
@@ -1949,7 +2035,10 @@ static void edit(Field *field, int key, bool shifted, bool alphabetic, char lett
             if (field->text[field->cursor])
                 replace_range(field, field->cursor, (int)strlen(field->text), "");
             else set_field(field, "", false);
-        } else if (field->cursor > 0) replace_range(field, field->cursor - 1, field->cursor, "");
+        } else if (field->cursor > 0) {
+            bool empty_group = calculation && field->text[from - 1] == '(' && field->text[from] == ')';
+            replace_range(field, from - 1, from + empty_group, "");
+        }
         return;
     }
     if (function && (key == eadk_key_xnt || key == eadk_key_var)) {
@@ -1971,7 +2060,22 @@ static void edit(Field *field, int key, bool shifted, bool alphabetic, char lett
         text = previous;
     }
     if (!text) text = key_text(key);
-    if (text) insert(field, text);
+    if (!text) return;
+    if (calculation && !strcmp(text, ")") && from == to && field->text[to] == ')') {
+        field->cursor = field->anchor = to + 1;
+        return;
+    }
+    size_t length = strlen(text);
+    if (calculation && length && text[length - 1] == '(') {
+        char pair[EXPRESSION_SIZE];
+        if ((size_t)from + length + 1 + strlen(field->text + to) >= sizeof(field->text)) return;
+        memcpy(pair, text, length);
+        pair[length] = ')';
+        pair[length + 1] = '\0';
+        insert(field, pair);
+        field->cursor--;
+        field->anchor = field->cursor;
+    } else insert(field, text);
 }
 
 static void submit_conversion(void) {
@@ -2424,6 +2528,7 @@ static bool repeats(int key) {
 }
 
 int main(void) {
+    read_launch_palette();
     load_sessions();
     load_palette(session_store);
     eadk_keyboard_state_t previous = eadk_keyboard_scan();

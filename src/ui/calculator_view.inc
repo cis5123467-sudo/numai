@@ -1,3 +1,5 @@
+#include "assets/calculation_font.inc"
+
 /* The editor remains text-backed. The history and complete draft expressions
  * are laid out as two-dimensional maths while preserving the stored input. */
 enum { CalcInputColumn, CalcExactColumn, CalcDecimalColumn, CalcDotsColumn };
@@ -28,18 +30,24 @@ static void math_text(int x,int y,const char *text,uint16_t ink,uint16_t paper,b
 }
 
 static void large_math_text(int x,int y,const char *text,uint16_t ink,uint16_t paper,bool small) {
-    int width = small ? 5 : 9, height = small ? 10 : 18;
+    int width = small ? CHAR_WIDTH : 9, height = small ? CHAR_HEIGHT : 18;
     if (x < 0 || y < 0 || y + height > EADK_SCREEN_HEIGHT) return;
     for (; *text && x + width <= EADK_SCREEN_WIDTH; text++, x += width) {
+        unsigned char character = (unsigned char)*text;
+        if (character == '+') {
+            int center_x = x+width/2, center_y = y+height/2, arm = width/2-1;
+            rectangle(center_x-arm,center_y,2*arm+1,1,ink);
+            rectangle(center_x,center_y-arm,1,2*arm+1,ink);
+            continue;
+        }
         eadk_color_t pixels[9 * 18];
-        const uint8_t *glyph = font_glyph((unsigned char)*text);
-        for (int row = 0; row < height; row++) {
-            for (int column = 0; column < width; column++) {
-                int index = (row * CHAR_HEIGHT / height) * CHAR_WIDTH + column * CHAR_WIDTH / width;
-                unsigned coverage = (glyph[index / 2] >> (index % 2 ? 0 : 4)) & 15;
-                pixels[row * width + column] = !coverage ? paper :
-                                              coverage == 15 ? ink : blend_colour(ink, paper, coverage * 17);
-            }
+        if (character == MathLiteralSlash) character = '/';
+        int glyph_index = character >= MathMultiply && character <= MathApprox ?
+            95+character-MathMultiply : character >= ' ' && character <= '~' ? character-' ' : '?'-' ';
+        const uint8_t *glyph = small ? font_glyph(character) : calculation_font[glyph_index];
+        for (int i = 0; i < width * height; i++) {
+            unsigned coverage = (glyph[i / 2] >> (i % 2 ? 0 : 4)) & 15;
+            pixels[i] = !coverage ? paper : coverage == 15 ? ink : blend_colour(ink,paper,coverage*17);
         }
         eadk_display_push_rect((eadk_rect_t){x, y, width, height}, pixels);
     }
@@ -133,7 +141,7 @@ static void calculation_part(const char *text,int limit,MathBox box,int x,int mi
                              eadk_color_t ink,eadk_color_t paper,bool focused) {
     eadk_color_t background=focused?FocusTint:paper;
     if (focused) rectangle(x-2,mid-box.above-1,box.width+4,box.above+box.below+2,background);
-    MathCanvas canvas={math_text,rectangle,ink,background};
+    MathCanvas canvas={math_text,rectangle,ink,background,PaleGold,math_parenthesis};
     paint_math(text,limit,x,mid,&canvas);
 }
 
@@ -141,7 +149,7 @@ static void large_calculation_part(const char *text,int limit,MathBox box,int x,
                                    eadk_color_t ink,eadk_color_t paper,bool focused) {
     eadk_color_t background = focused ? FocusTint : paper;
     if (focused) rectangle(x-2,mid-box.above-1,box.width+4,box.above+box.below+2,background);
-    MathCanvas canvas = {large_math_text,rectangle,ink,background};
+    MathCanvas canvas = {large_math_text,rectangle,ink,background,PaleGold,math_parenthesis};
     paint_calculation(text,limit,x,mid,&canvas);
 }
 
